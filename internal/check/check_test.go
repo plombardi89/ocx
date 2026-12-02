@@ -1,8 +1,13 @@
 package check
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/plombardi89/ocx/internal/config"
+	"github.com/plombardi89/ocx/internal/perm"
 )
 
 func TestLetterListItem(t *testing.T) {
@@ -45,5 +50,35 @@ func TestCoupledGoComments(t *testing.T) {
 	}
 	if want := []int{3, 8, 10, 11}; !slices.Equal(lines, want) {
 		t.Fatalf("lines = %v, want %v", lines, want)
+	}
+}
+
+// OpenCode expands a leading ~ in path rules when it loads them, so probes
+// written with ~ must be expanded the same way to pass on any machine. Shell
+// commands stay as written, as OpenCode matches them.
+func TestProbesExpandHomeInPathsOnly(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	root := t.TempDir()
+	probes := `probes:
+  - { agent: x, action: external_directory, resource: "~/go/pkg/mod/*", expect: allow }
+  - { agent: x, action: read, resource: "~/notes/todo.md", expect: allow }
+  - { agent: x, action: shell, resource: "ls ~/.ssh", expect: ask }
+`
+	if err := os.MkdirAll(filepath.Join(root, "tests"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, config.ProbesFile), []byte(probes), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	agents := map[string]ResolvedAgent{"x": {ID: "x", Permissions: []perm.Rule{
+		{Action: "*", Resource: "*", Effect: perm.Ask},
+		{Action: "external_directory", Resource: home + "/go/pkg/mod/*", Effect: perm.Allow},
+		{Action: "read", Resource: home + "/notes/*", Effect: perm.Allow},
+		{Action: "shell", Resource: home + "/.ssh*", Effect: perm.Allow},
+	}}}
+	r := CompareResolved("resolved permissions", root, "", &config.Config{}, agents)
+	if r.Status != Pass {
+		t.Fatalf("status = %s, details = %v", r.Status, r.Details)
 	}
 }

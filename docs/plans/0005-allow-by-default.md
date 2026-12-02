@@ -97,9 +97,9 @@ None.
 
 ## Tasks
 
-1. [ ] Commit ADR 0010 (proposed) and this plan.
+1. [x] Commit ADR 0010 (proposed) and this plan.
    - Done when: `git log --oneline -1 -- docs/plans/0005-allow-by-default.md docs/adr/0010-shell-allowed-by-default.md` shows the commit, and `git status --porcelain -- docs` prints nothing.
-2. [ ] Expand `~/` in probe resources, with a unit test.
+2. [x] Expand `~/` in probe resources, with a unit test.
    - Done when: `go test ./internal/check/...` passes with a test that a `~/go/pkg/mod/*` probe matches a rule resolved to the home directory.
 3. [ ] Rewrite the baseline, build, explore, general, and the policies, and add the probes for criteria 1 to 7. In the same task, change `make check` to expect `shell` `*` allow as the first baseline rule, and move the custom agents' read-only reference from the baseline's allows to `config.ReadOnlyShell`, holding today's subagent patterns.
    - Done when: `make check` and `make test` pass. Run against `main`'s `config/opencode.jsonc`, every new probe whose expected decision differs from `main`'s decision fails, and every probe that keeps `main`'s decision passes.

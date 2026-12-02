@@ -740,7 +740,7 @@ func CompareResolved(name, root, cfgPath string, cfg *config.Config, agents map[
 			problems = append(problems, fmt.Sprintf("probe: unknown agent %q", p.Agent))
 			continue
 		}
-		got := perm.Decide(a.Permissions, cfg.Policies, p.Action, p.Resource)
+		got := perm.Decide(a.Permissions, cfg.Policies, p.Action, probeResource(p.Action, p.Resource))
 		if got != p.Expect {
 			problems = append(problems, fmt.Sprintf("%s %s %q: got %s, want %s", p.Agent, p.Action, p.Resource, got, p.Expect))
 		}
@@ -749,4 +749,25 @@ func CompareResolved(name, root, cfgPath string, cfg *config.Config, agents map[
 		return Result{Name: name, Status: Pass, Details: []string{fmt.Sprintf("%d probes", len(probes.Probes))}}
 	}
 	return result(name, problems)
+}
+
+// probeResource returns the resource OpenCode would check for a probe. Path
+// rules have a leading ~/ expanded to the home directory when OpenCode
+// loads them, so a path probe written with ~/ is expanded the same way.
+// Shell commands are matched as written.
+func probeResource(action, resource string) string {
+	switch action {
+	case "read", "edit", "external_directory":
+	default:
+		return resource
+	}
+	rest, ok := strings.CutPrefix(resource, "~/")
+	if !ok {
+		return resource
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return resource
+	}
+	return filepath.ToSlash(home) + "/" + rest
 }
