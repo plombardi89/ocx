@@ -105,7 +105,7 @@ None.
    - Done when: `make check` and `make test` pass. Run against `main`'s `config/opencode.jsonc`, every new probe whose expected decision differs from `main`'s decision fails, and every probe that keeps `main`'s decision passes.
 4. [x] Widen the subagent lists and `config.ReadOnlyShell`, add `config.SharedDirs`, the no-ask check, the probes for criterion 8, and unit tests for criterion 9.
    - Done when: `make check` and `make test` pass. Run against the task 3 config, every new probe whose expected decision differs from that config's decision fails, and every other probe passes. With the subagents' new secret and write denies removed but their new allows kept, every probe in criteria 8.2 and 8.3 that only those denies protect fails; the probes that the deny-all base protects, such as `rm notes.txt` and `curl https://example.com`, still pass. Each check test fails without its check.
-5. [ ] Update the README, working agreement 7, and ADR 0010's status (criterion 10).
+5. [x] Update the README, working agreement 7, and ADR 0010's status (criterion 10).
    - Done when: `git diff main -- README.md config/global-AGENTS.md docs/adr/0010-shell-allowed-by-default.md` shows the README section covering criteria 1 to 9 and each Non-goal limit; `grep -c 'most shell commands' config/global-AGENTS.md` prints 0; `grep -n '/tmp/opencode' config/global-AGENTS.md` shows the scratch-cleanup instruction in agreement 7; and `grep -n '^Status: accepted' docs/adr/0010-shell-allowed-by-default.md` matches.
 6. [ ] Verify everything (criterion 11), and log how many of the last 30 days of build and plan shell calls would ask under the new rules.
    - Done when: `make check`, `make lint`, and `make test` pass, with output recorded below.

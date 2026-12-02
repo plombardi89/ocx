@@ -1,6 +1,6 @@
 # 0010: Interactive agents run shell commands without asking
 
-Status: proposed
+Status: accepted
 Date: 2026-12-02
 Replaces: none
 
