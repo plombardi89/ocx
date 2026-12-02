@@ -69,6 +69,7 @@ func Run(root string, opts Options) []Result {
 		checkBaseline(cfg),
 		checkShellAllowlists(cfg),
 		checkWriteConfinement(cfg),
+		checkNeverAsk(cfg),
 		checkSkills(skills, skillErr),
 		checkCommands(cfg, commands, cmdErr),
 		checkReferences(root, cfg, skills),
@@ -324,14 +325,12 @@ func checkShellAllowlists(cfg *config.Config) Result {
 
 // checkWriteConfinement ensures custom agents write files, and reach
 // directories outside the project, only in their own scratch root (plus the
-// read-only external directories the baseline already allows). Agents
-// without a scratch root may not write at all.
+// shared read-only directories). Agents without a scratch root may not
+// write at all.
 func checkWriteConfinement(cfg *config.Config) Result {
 	external := map[string]bool{}
-	for _, r := range cfg.Permissions {
-		if r.Action == "external_directory" && r.Effect == perm.Allow {
-			external[r.Resource] = true
-		}
+	for _, d := range config.SharedDirs {
+		external[d] = true
 	}
 	var problems []string
 	for _, id := range cfg.AgentIDs() {
@@ -355,12 +354,29 @@ func checkWriteConfinement(cfg *config.Config) Result {
 				}
 			case "external_directory":
 				if (scratch == "" || r.Resource != scratch) && !external[r.Resource] {
-					problems = append(problems, fmt.Sprintf("agents.%s: external_directory allow %q is neither its scratch root nor in the baseline", id, r.Resource))
+					problems = append(problems, fmt.Sprintf("agents.%s: external_directory allow %q is neither its scratch root nor in config.SharedDirs", id, r.Resource))
 				}
 			}
 		}
 	}
 	return result("custom agent write confinement", problems)
+}
+
+// checkNeverAsk ensures custom agents never stop to ask the user: they run
+// unattended as subagents, so anything not allowed must be denied.
+func checkNeverAsk(cfg *config.Config) Result {
+	var problems []string
+	for _, id := range cfg.AgentIDs() {
+		if config.BuiltinAgents[id] {
+			continue
+		}
+		for _, r := range cfg.Agents[id].Permissions {
+			if r.Effect == perm.Ask {
+				problems = append(problems, fmt.Sprintf("agents.%s: %s %q asks; custom agents must allow or deny", id, r.Action, r.Resource))
+			}
+		}
+	}
+	return result("custom agents never ask", problems)
 }
 
 var skillID = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)

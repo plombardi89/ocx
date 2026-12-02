@@ -56,6 +56,20 @@ var ReadOnlyShell = []string{
 	"make test *", "make check *", "make check-offline *", "make lint *",
 	"bash -n *", "sh -n *", "shellcheck *",
 	"ls *", "wc *",
+	"cat *", "head *", "tail *", "grep *", "rg *", "diff *", "nl *", "find *",
+	"echo *", "printf *", "command -v *", "which *", "id *", "pwd", "true", "test *", "[ *",
+	"git cat-file *", "git rev-list *", "git ls-tree *", "git hash-object *", "go version *",
+	"*=* go test *", "*=* go build *", "*=* go vet *", "python3 -m py_compile *",
+}
+
+// SharedDirs lists the directories outside the project that every custom
+// agent may reach to read: Go module sources, installed skills, and the
+// folders where OpenCode saves tool and shell output too long to show.
+var SharedDirs = []string{
+	"~/go/pkg/mod/*",
+	"~/.config/opencode/skills/*",
+	"~/.local/share/opencode/tool-output/*",
+	"~/.local/share/opencode/shell/*",
 }
 
 // BuiltinAgents are the agents OpenCode ships. Overrides of these must not

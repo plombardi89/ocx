@@ -82,3 +82,66 @@ func TestProbesExpandHomeInPathsOnly(t *testing.T) {
 		t.Fatalf("status = %s, details = %v", r.Status, r.Details)
 	}
 }
+
+func repoConfig(t *testing.T) *config.Config {
+	t.Helper()
+	root, err := config.FindRoot(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.Load(filepath.Join(root, config.ConfigFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return cfg
+}
+
+func addRule(cfg *config.Config, agent string, r perm.Rule) {
+	a := cfg.Agents[agent]
+	a.Permissions = append(slices.Clone(a.Permissions), r)
+	cfg.Agents[agent] = a
+}
+
+func TestBaselineMustStartByAllowingShell(t *testing.T) {
+	cfg := repoConfig(t)
+	if r := checkBaseline(cfg); r.Status != Pass {
+		t.Fatalf("repository config: %s %v", r.Status, r.Details)
+	}
+	cfg.Permissions[0] = perm.Rule{Action: "shell", Resource: "*", Effect: perm.Ask}
+	if r := checkBaseline(cfg); r.Status != Fail {
+		t.Fatalf("baseline starting with shell * ask: status = %s, want FAIL", r.Status)
+	}
+}
+
+func TestCustomAgentShellAllowsMustBeReadOnly(t *testing.T) {
+	cfg := repoConfig(t)
+	if r := checkShellAllowlists(cfg); r.Status != Pass {
+		t.Fatalf("repository config: %s %v", r.Status, r.Details)
+	}
+	addRule(cfg, "reviewer", perm.Rule{Action: "shell", Resource: "rm *", Effect: perm.Allow})
+	if r := checkShellAllowlists(cfg); r.Status != Fail {
+		t.Fatalf("reviewer allowed rm *: status = %s, want FAIL", r.Status)
+	}
+}
+
+func TestCustomAgentsReachOnlySharedDirsAndTheirScratchRoot(t *testing.T) {
+	cfg := repoConfig(t)
+	if r := checkWriteConfinement(cfg); r.Status != Pass {
+		t.Fatalf("repository config: %s %v", r.Status, r.Details)
+	}
+	addRule(cfg, "reviewer", perm.Rule{Action: "external_directory", Resource: "/tmp/opencode/*", Effect: perm.Allow})
+	if r := checkWriteConfinement(cfg); r.Status != Fail {
+		t.Fatalf("reviewer allowed all of /tmp/opencode: status = %s, want FAIL", r.Status)
+	}
+}
+
+func TestCustomAgentsNeverAsk(t *testing.T) {
+	cfg := repoConfig(t)
+	if r := checkNeverAsk(cfg); r.Status != Pass {
+		t.Fatalf("repository config: %s %v", r.Status, r.Details)
+	}
+	addRule(cfg, "plan-critic", perm.Rule{Action: "shell", Resource: "ls *", Effect: perm.Ask})
+	if r := checkNeverAsk(cfg); r.Status != Fail {
+		t.Fatalf("plan-critic asks: status = %s, want FAIL", r.Status)
+	}
+}

@@ -839,3 +839,316 @@ probes:
   - { agent: plan, action: subagent, resource: "debugger", expect: allow }
   - { agent: plan, action: subagent, resource: "consultant", expect: allow }
   - { agent: plan, action: subagent, resource: "test-writer", expect: allow }
+
+  # subagents never ask; they read and inspect more without being denied
+  - { agent: reviewer, action: shell, resource: "cat docs/plans/0001-x.md", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "cat docs/plans/0001-x.md", expect: allow }
+  - { agent: debugger, action: shell, resource: "cat docs/plans/0001-x.md", expect: allow }
+  - { agent: test-writer, action: shell, resource: "cat docs/plans/0001-x.md", expect: allow }
+  - { agent: consultant, action: shell, resource: "cat docs/plans/0001-x.md", expect: allow }
+  - { agent: reviewer, action: shell, resource: "head -50 internal/api/api.go", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "head -50 internal/api/api.go", expect: allow }
+  - { agent: debugger, action: shell, resource: "head -50 internal/api/api.go", expect: allow }
+  - { agent: test-writer, action: shell, resource: "head -50 internal/api/api.go", expect: allow }
+  - { agent: consultant, action: shell, resource: "head -50 internal/api/api.go", expect: allow }
+  - { agent: reviewer, action: shell, resource: "tail -20 build.log", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "tail -20 build.log", expect: allow }
+  - { agent: debugger, action: shell, resource: "tail -20 build.log", expect: allow }
+  - { agent: test-writer, action: shell, resource: "tail -20 build.log", expect: allow }
+  - { agent: consultant, action: shell, resource: "tail -20 build.log", expect: allow }
+  - { agent: reviewer, action: shell, resource: "grep -rn Reserve internal", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "grep -rn Reserve internal", expect: allow }
+  - { agent: debugger, action: shell, resource: "grep -rn Reserve internal", expect: allow }
+  - { agent: test-writer, action: shell, resource: "grep -rn Reserve internal", expect: allow }
+  - { agent: consultant, action: shell, resource: "grep -rn Reserve internal", expect: allow }
+  - { agent: reviewer, action: shell, resource: "rg -n Reserve", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "rg -n Reserve", expect: allow }
+  - { agent: debugger, action: shell, resource: "rg -n Reserve", expect: allow }
+  - { agent: test-writer, action: shell, resource: "rg -n Reserve", expect: allow }
+  - { agent: consultant, action: shell, resource: "rg -n Reserve", expect: allow }
+  - { agent: reviewer, action: shell, resource: "diff a.txt b.txt", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "diff a.txt b.txt", expect: allow }
+  - { agent: debugger, action: shell, resource: "diff a.txt b.txt", expect: allow }
+  - { agent: test-writer, action: shell, resource: "diff a.txt b.txt", expect: allow }
+  - { agent: consultant, action: shell, resource: "diff a.txt b.txt", expect: allow }
+  - { agent: reviewer, action: shell, resource: "nl -ba main.go", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "nl -ba main.go", expect: allow }
+  - { agent: debugger, action: shell, resource: "nl -ba main.go", expect: allow }
+  - { agent: test-writer, action: shell, resource: "nl -ba main.go", expect: allow }
+  - { agent: consultant, action: shell, resource: "nl -ba main.go", expect: allow }
+  - { agent: reviewer, action: shell, resource: "find . -name '*_test.go'", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "find . -name '*_test.go'", expect: allow }
+  - { agent: debugger, action: shell, resource: "find . -name '*_test.go'", expect: allow }
+  - { agent: test-writer, action: shell, resource: "find . -name '*_test.go'", expect: allow }
+  - { agent: consultant, action: shell, resource: "find . -name '*_test.go'", expect: allow }
+  - { agent: reviewer, action: shell, resource: "echo ---", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "echo ---", expect: allow }
+  - { agent: debugger, action: shell, resource: "echo ---", expect: allow }
+  - { agent: test-writer, action: shell, resource: "echo ---", expect: allow }
+  - { agent: consultant, action: shell, resource: "echo ---", expect: allow }
+  - { agent: reviewer, action: shell, resource: "printf '%s\\n' x", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "printf '%s\\n' x", expect: allow }
+  - { agent: debugger, action: shell, resource: "printf '%s\\n' x", expect: allow }
+  - { agent: test-writer, action: shell, resource: "printf '%s\\n' x", expect: allow }
+  - { agent: consultant, action: shell, resource: "printf '%s\\n' x", expect: allow }
+  - { agent: reviewer, action: shell, resource: "command -v shellcheck", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "command -v shellcheck", expect: allow }
+  - { agent: debugger, action: shell, resource: "command -v shellcheck", expect: allow }
+  - { agent: test-writer, action: shell, resource: "command -v shellcheck", expect: allow }
+  - { agent: consultant, action: shell, resource: "command -v shellcheck", expect: allow }
+  - { agent: reviewer, action: shell, resource: "which go", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "which go", expect: allow }
+  - { agent: debugger, action: shell, resource: "which go", expect: allow }
+  - { agent: test-writer, action: shell, resource: "which go", expect: allow }
+  - { agent: consultant, action: shell, resource: "which go", expect: allow }
+  - { agent: reviewer, action: shell, resource: "id -u", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "id -u", expect: allow }
+  - { agent: debugger, action: shell, resource: "id -u", expect: allow }
+  - { agent: test-writer, action: shell, resource: "id -u", expect: allow }
+  - { agent: consultant, action: shell, resource: "id -u", expect: allow }
+  - { agent: reviewer, action: shell, resource: "pwd", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "pwd", expect: allow }
+  - { agent: debugger, action: shell, resource: "pwd", expect: allow }
+  - { agent: test-writer, action: shell, resource: "pwd", expect: allow }
+  - { agent: consultant, action: shell, resource: "pwd", expect: allow }
+  - { agent: reviewer, action: shell, resource: "true", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "true", expect: allow }
+  - { agent: debugger, action: shell, resource: "true", expect: allow }
+  - { agent: test-writer, action: shell, resource: "true", expect: allow }
+  - { agent: consultant, action: shell, resource: "true", expect: allow }
+  - { agent: reviewer, action: shell, resource: "test -f go.mod", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "test -f go.mod", expect: allow }
+  - { agent: debugger, action: shell, resource: "test -f go.mod", expect: allow }
+  - { agent: test-writer, action: shell, resource: "test -f go.mod", expect: allow }
+  - { agent: consultant, action: shell, resource: "test -f go.mod", expect: allow }
+  - { agent: reviewer, action: shell, resource: "[ -f go.mod ]", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "[ -f go.mod ]", expect: allow }
+  - { agent: debugger, action: shell, resource: "[ -f go.mod ]", expect: allow }
+  - { agent: test-writer, action: shell, resource: "[ -f go.mod ]", expect: allow }
+  - { agent: consultant, action: shell, resource: "[ -f go.mod ]", expect: allow }
+  - { agent: reviewer, action: shell, resource: "git cat-file -t HEAD", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "git cat-file -t HEAD", expect: allow }
+  - { agent: debugger, action: shell, resource: "git cat-file -t HEAD", expect: allow }
+  - { agent: test-writer, action: shell, resource: "git cat-file -t HEAD", expect: allow }
+  - { agent: consultant, action: shell, resource: "git cat-file -t HEAD", expect: allow }
+  - { agent: reviewer, action: shell, resource: "git rev-list --count HEAD", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "git rev-list --count HEAD", expect: allow }
+  - { agent: debugger, action: shell, resource: "git rev-list --count HEAD", expect: allow }
+  - { agent: test-writer, action: shell, resource: "git rev-list --count HEAD", expect: allow }
+  - { agent: consultant, action: shell, resource: "git rev-list --count HEAD", expect: allow }
+  - { agent: reviewer, action: shell, resource: "git ls-tree HEAD", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "git ls-tree HEAD", expect: allow }
+  - { agent: debugger, action: shell, resource: "git ls-tree HEAD", expect: allow }
+  - { agent: test-writer, action: shell, resource: "git ls-tree HEAD", expect: allow }
+  - { agent: consultant, action: shell, resource: "git ls-tree HEAD", expect: allow }
+  - { agent: reviewer, action: shell, resource: "git hash-object main.go", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "git hash-object main.go", expect: allow }
+  - { agent: debugger, action: shell, resource: "git hash-object main.go", expect: allow }
+  - { agent: test-writer, action: shell, resource: "git hash-object main.go", expect: allow }
+  - { agent: consultant, action: shell, resource: "git hash-object main.go", expect: allow }
+  - { agent: reviewer, action: shell, resource: "go version", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "go version", expect: allow }
+  - { agent: debugger, action: shell, resource: "go version", expect: allow }
+  - { agent: test-writer, action: shell, resource: "go version", expect: allow }
+  - { agent: consultant, action: shell, resource: "go version", expect: allow }
+
+  # subagents are denied commands that name secrets
+  - { agent: reviewer, action: shell, resource: "cat .env", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "cat .env", expect: deny }
+  - { agent: debugger, action: shell, resource: "cat .env", expect: deny }
+  - { agent: test-writer, action: shell, resource: "cat .env", expect: deny }
+  - { agent: consultant, action: shell, resource: "cat .env", expect: deny }
+  - { agent: reviewer, action: shell, resource: "cat .env.example", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "cat .env.example", expect: deny }
+  - { agent: debugger, action: shell, resource: "cat .env.example", expect: deny }
+  - { agent: test-writer, action: shell, resource: "cat .env.example", expect: deny }
+  - { agent: consultant, action: shell, resource: "cat .env.example", expect: deny }
+  - { agent: reviewer, action: shell, resource: "head config/prod.env", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "head config/prod.env", expect: deny }
+  - { agent: debugger, action: shell, resource: "head config/prod.env", expect: deny }
+  - { agent: test-writer, action: shell, resource: "head config/prod.env", expect: deny }
+  - { agent: consultant, action: shell, resource: "head config/prod.env", expect: deny }
+  - { agent: reviewer, action: shell, resource: "grep KEY config/.env", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "grep KEY config/.env", expect: deny }
+  - { agent: debugger, action: shell, resource: "grep KEY config/.env", expect: deny }
+  - { agent: test-writer, action: shell, resource: "grep KEY config/.env", expect: deny }
+  - { agent: consultant, action: shell, resource: "grep KEY config/.env", expect: deny }
+  - { agent: reviewer, action: shell, resource: "cat .env>out.txt", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "cat .env>out.txt", expect: deny }
+  - { agent: debugger, action: shell, resource: "cat .env>out.txt", expect: deny }
+  - { agent: test-writer, action: shell, resource: "cat .env>out.txt", expect: deny }
+  - { agent: consultant, action: shell, resource: "cat .env>out.txt", expect: deny }
+  - { agent: reviewer, action: shell, resource: "cat config/prod.env>>out.txt", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "cat config/prod.env>>out.txt", expect: deny }
+  - { agent: debugger, action: shell, resource: "cat config/prod.env>>out.txt", expect: deny }
+  - { agent: test-writer, action: shell, resource: "cat config/prod.env>>out.txt", expect: deny }
+  - { agent: consultant, action: shell, resource: "cat config/prod.env>>out.txt", expect: deny }
+  - { agent: reviewer, action: shell, resource: "cat certs/key.pem", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "cat certs/key.pem", expect: deny }
+  - { agent: debugger, action: shell, resource: "cat certs/key.pem", expect: deny }
+  - { agent: test-writer, action: shell, resource: "cat certs/key.pem", expect: deny }
+  - { agent: consultant, action: shell, resource: "cat certs/key.pem", expect: deny }
+  - { agent: reviewer, action: shell, resource: "cat ~/.ssh/id_ed25519", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "cat ~/.ssh/id_ed25519", expect: deny }
+  - { agent: debugger, action: shell, resource: "cat ~/.ssh/id_ed25519", expect: deny }
+  - { agent: test-writer, action: shell, resource: "cat ~/.ssh/id_ed25519", expect: deny }
+  - { agent: consultant, action: shell, resource: "cat ~/.ssh/id_ed25519", expect: deny }
+  - { agent: reviewer, action: shell, resource: "find \"$HOME/.ssh\"", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "find \"$HOME/.ssh\"", expect: deny }
+  - { agent: debugger, action: shell, resource: "find \"$HOME/.ssh\"", expect: deny }
+  - { agent: test-writer, action: shell, resource: "find \"$HOME/.ssh\"", expect: deny }
+  - { agent: consultant, action: shell, resource: "find \"$HOME/.ssh\"", expect: deny }
+
+  # subagents are denied commands that write files or run other programs
+  - { agent: reviewer, action: shell, resource: "find . -delete", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "find . -delete", expect: deny }
+  - { agent: debugger, action: shell, resource: "find . -delete", expect: deny }
+  - { agent: test-writer, action: shell, resource: "find . -delete", expect: deny }
+  - { agent: consultant, action: shell, resource: "find . -delete", expect: deny }
+  - { agent: reviewer, action: shell, resource: "find . -exec rm {} ;", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "find . -exec rm {} ;", expect: deny }
+  - { agent: debugger, action: shell, resource: "find . -exec rm {} ;", expect: deny }
+  - { agent: test-writer, action: shell, resource: "find . -exec rm {} ;", expect: deny }
+  - { agent: consultant, action: shell, resource: "find . -exec rm {} ;", expect: deny }
+  - { agent: reviewer, action: shell, resource: "find . -execdir rm {} ;", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "find . -execdir rm {} ;", expect: deny }
+  - { agent: debugger, action: shell, resource: "find . -execdir rm {} ;", expect: deny }
+  - { agent: test-writer, action: shell, resource: "find . -execdir rm {} ;", expect: deny }
+  - { agent: consultant, action: shell, resource: "find . -execdir rm {} ;", expect: deny }
+  - { agent: reviewer, action: shell, resource: "find . -ok rm {} ;", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "find . -ok rm {} ;", expect: deny }
+  - { agent: debugger, action: shell, resource: "find . -ok rm {} ;", expect: deny }
+  - { agent: test-writer, action: shell, resource: "find . -ok rm {} ;", expect: deny }
+  - { agent: consultant, action: shell, resource: "find . -ok rm {} ;", expect: deny }
+  - { agent: reviewer, action: shell, resource: "find . -okdir rm {} ;", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "find . -okdir rm {} ;", expect: deny }
+  - { agent: debugger, action: shell, resource: "find . -okdir rm {} ;", expect: deny }
+  - { agent: test-writer, action: shell, resource: "find . -okdir rm {} ;", expect: deny }
+  - { agent: consultant, action: shell, resource: "find . -okdir rm {} ;", expect: deny }
+  - { agent: reviewer, action: shell, resource: "find . -fprint out.txt", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "find . -fprint out.txt", expect: deny }
+  - { agent: debugger, action: shell, resource: "find . -fprint out.txt", expect: deny }
+  - { agent: test-writer, action: shell, resource: "find . -fprint out.txt", expect: deny }
+  - { agent: consultant, action: shell, resource: "find . -fprint out.txt", expect: deny }
+  - { agent: reviewer, action: shell, resource: "find . -fls out.txt", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "find . -fls out.txt", expect: deny }
+  - { agent: debugger, action: shell, resource: "find . -fls out.txt", expect: deny }
+  - { agent: test-writer, action: shell, resource: "find . -fls out.txt", expect: deny }
+  - { agent: consultant, action: shell, resource: "find . -fls out.txt", expect: deny }
+  - { agent: reviewer, action: shell, resource: "rg --pre ./x.sh foo", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "rg --pre ./x.sh foo", expect: deny }
+  - { agent: debugger, action: shell, resource: "rg --pre ./x.sh foo", expect: deny }
+  - { agent: test-writer, action: shell, resource: "rg --pre ./x.sh foo", expect: deny }
+  - { agent: consultant, action: shell, resource: "rg --pre ./x.sh foo", expect: deny }
+  - { agent: reviewer, action: shell, resource: "rg --hostname-bin ./h.sh -H foo", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "rg --hostname-bin ./h.sh -H foo", expect: deny }
+  - { agent: debugger, action: shell, resource: "rg --hostname-bin ./h.sh -H foo", expect: deny }
+  - { agent: test-writer, action: shell, resource: "rg --hostname-bin ./h.sh -H foo", expect: deny }
+  - { agent: consultant, action: shell, resource: "rg --hostname-bin ./h.sh -H foo", expect: deny }
+  - { agent: reviewer, action: shell, resource: "git hash-object -w main.go", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "git hash-object -w main.go", expect: deny }
+  - { agent: debugger, action: shell, resource: "git hash-object -w main.go", expect: deny }
+  - { agent: test-writer, action: shell, resource: "git hash-object -w main.go", expect: deny }
+  - { agent: consultant, action: shell, resource: "git hash-object -w main.go", expect: deny }
+  - { agent: reviewer, action: shell, resource: "git grep -O foo", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "git grep -O foo", expect: deny }
+  - { agent: debugger, action: shell, resource: "git grep -O foo", expect: deny }
+  - { agent: test-writer, action: shell, resource: "git grep -O foo", expect: deny }
+  - { agent: consultant, action: shell, resource: "git grep -O foo", expect: deny }
+  - { agent: reviewer, action: shell, resource: "git grep --open-files-in-pager=vim foo", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "git grep --open-files-in-pager=vim foo", expect: deny }
+  - { agent: debugger, action: shell, resource: "git grep --open-files-in-pager=vim foo", expect: deny }
+  - { agent: test-writer, action: shell, resource: "git grep --open-files-in-pager=vim foo", expect: deny }
+  - { agent: consultant, action: shell, resource: "git grep --open-files-in-pager=vim foo", expect: deny }
+  - { agent: reviewer, action: shell, resource: "rm notes.txt", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "rm notes.txt", expect: deny }
+  - { agent: debugger, action: shell, resource: "rm notes.txt", expect: deny }
+  - { agent: test-writer, action: shell, resource: "rm notes.txt", expect: deny }
+  - { agent: consultant, action: shell, resource: "rm notes.txt", expect: deny }
+  - { agent: reviewer, action: shell, resource: "cp a.txt b.txt", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "cp a.txt b.txt", expect: deny }
+  - { agent: debugger, action: shell, resource: "cp a.txt b.txt", expect: deny }
+  - { agent: test-writer, action: shell, resource: "cp a.txt b.txt", expect: deny }
+  - { agent: consultant, action: shell, resource: "cp a.txt b.txt", expect: deny }
+  - { agent: reviewer, action: shell, resource: "mkdir x", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "mkdir x", expect: deny }
+  - { agent: debugger, action: shell, resource: "mkdir x", expect: deny }
+  - { agent: test-writer, action: shell, resource: "mkdir x", expect: deny }
+  - { agent: consultant, action: shell, resource: "mkdir x", expect: deny }
+  - { agent: reviewer, action: shell, resource: "mv a.txt b.txt", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "mv a.txt b.txt", expect: deny }
+  - { agent: debugger, action: shell, resource: "mv a.txt b.txt", expect: deny }
+  - { agent: test-writer, action: shell, resource: "mv a.txt b.txt", expect: deny }
+  - { agent: consultant, action: shell, resource: "mv a.txt b.txt", expect: deny }
+  - { agent: reviewer, action: shell, resource: "sed -i s/a/b/ main.go", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "sed -i s/a/b/ main.go", expect: deny }
+  - { agent: debugger, action: shell, resource: "sed -i s/a/b/ main.go", expect: deny }
+  - { agent: test-writer, action: shell, resource: "sed -i s/a/b/ main.go", expect: deny }
+  - { agent: consultant, action: shell, resource: "sed -i s/a/b/ main.go", expect: deny }
+  - { agent: reviewer, action: shell, resource: "gofmt -w /tmp/opencode/tests/x/a_test.go", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "gofmt -w /tmp/opencode/tests/x/a_test.go", expect: deny }
+  - { agent: debugger, action: shell, resource: "gofmt -w /tmp/opencode/tests/x/a_test.go", expect: deny }
+  - { agent: test-writer, action: shell, resource: "gofmt -w /tmp/opencode/tests/x/a_test.go", expect: deny }
+  - { agent: consultant, action: shell, resource: "gofmt -w /tmp/opencode/tests/x/a_test.go", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "curl https://example.com", expect: deny }
+  - { agent: debugger, action: shell, resource: "curl https://example.com", expect: deny }
+  - { agent: test-writer, action: shell, resource: "curl https://example.com", expect: deny }
+  - { agent: consultant, action: shell, resource: "curl https://example.com", expect: deny }
+
+  # subagents that run tests also run them with a leading setting, compile
+  # Python, and run the project's checks; plan-critic doesn't
+  - { agent: reviewer, action: shell, resource: "CGO_ENABLED=1 go test -race ./...", expect: allow }
+  - { agent: debugger, action: shell, resource: "CGO_ENABLED=1 go test -race ./...", expect: allow }
+  - { agent: test-writer, action: shell, resource: "CGO_ENABLED=1 go test -race ./...", expect: allow }
+  - { agent: consultant, action: shell, resource: "CGO_ENABLED=1 go test -race ./...", expect: allow }
+  - { agent: reviewer, action: shell, resource: "GOARCH=386 go test ./...", expect: allow }
+  - { agent: debugger, action: shell, resource: "GOARCH=386 go test ./...", expect: allow }
+  - { agent: test-writer, action: shell, resource: "GOARCH=386 go test ./...", expect: allow }
+  - { agent: consultant, action: shell, resource: "GOARCH=386 go test ./...", expect: allow }
+  - { agent: reviewer, action: shell, resource: "CGO_ENABLED=0 go build ./...", expect: allow }
+  - { agent: debugger, action: shell, resource: "CGO_ENABLED=0 go build ./...", expect: allow }
+  - { agent: test-writer, action: shell, resource: "CGO_ENABLED=0 go build ./...", expect: allow }
+  - { agent: consultant, action: shell, resource: "CGO_ENABLED=0 go build ./...", expect: allow }
+  - { agent: reviewer, action: shell, resource: "python3 -m py_compile x.py", expect: allow }
+  - { agent: debugger, action: shell, resource: "python3 -m py_compile x.py", expect: allow }
+  - { agent: test-writer, action: shell, resource: "python3 -m py_compile x.py", expect: allow }
+  - { agent: consultant, action: shell, resource: "python3 -m py_compile x.py", expect: allow }
+  - { agent: reviewer, action: shell, resource: "make check", expect: allow }
+  - { agent: debugger, action: shell, resource: "make check", expect: allow }
+  - { agent: test-writer, action: shell, resource: "make check", expect: allow }
+  - { agent: consultant, action: shell, resource: "make check", expect: allow }
+  - { agent: debugger, action: shell, resource: "make check-offline", expect: allow }
+  - { agent: test-writer, action: shell, resource: "make check-offline", expect: allow }
+  - { agent: consultant, action: shell, resource: "make check-offline", expect: allow }
+  - { agent: reviewer, action: shell, resource: "make lint", expect: allow }
+  - { agent: debugger, action: shell, resource: "make lint", expect: allow }
+  - { agent: test-writer, action: shell, resource: "make lint", expect: allow }
+  - { agent: consultant, action: shell, resource: "make lint", expect: allow }
+  - { agent: plan-critic, action: shell, resource: "CGO_ENABLED=1 go test -race ./...", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "GOARCH=386 go test ./...", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "CGO_ENABLED=0 go build ./...", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "python3 -m py_compile x.py", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "make check", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "make check-offline", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "make lint", expect: deny }
+
+  # subagents read OpenCode's saved tool and shell output, and nothing else
+  # in its scratch directory but their own root
+  - { agent: reviewer, action: external_directory, resource: "~/.local/share/opencode/tool-output/*", expect: allow }
+  - { agent: plan-critic, action: external_directory, resource: "~/.local/share/opencode/tool-output/*", expect: allow }
+  - { agent: debugger, action: external_directory, resource: "~/.local/share/opencode/tool-output/*", expect: allow }
+  - { agent: test-writer, action: external_directory, resource: "~/.local/share/opencode/tool-output/*", expect: allow }
+  - { agent: consultant, action: external_directory, resource: "~/.local/share/opencode/tool-output/*", expect: allow }
+  - { agent: reviewer, action: external_directory, resource: "~/.local/share/opencode/shell/*", expect: allow }
+  - { agent: plan-critic, action: external_directory, resource: "~/.local/share/opencode/shell/*", expect: allow }
+  - { agent: debugger, action: external_directory, resource: "~/.local/share/opencode/shell/*", expect: allow }
+  - { agent: test-writer, action: external_directory, resource: "~/.local/share/opencode/shell/*", expect: allow }
+  - { agent: consultant, action: external_directory, resource: "~/.local/share/opencode/shell/*", expect: allow }
+  - { agent: reviewer, action: external_directory, resource: "/tmp/opencode/ocx-x/*", expect: deny }
+  - { agent: plan-critic, action: external_directory, resource: "/tmp/opencode/ocx-x/*", expect: deny }
+  - { agent: debugger, action: external_directory, resource: "/tmp/opencode/ocx-x/*", expect: deny }
+  - { agent: test-writer, action: external_directory, resource: "/tmp/opencode/ocx-x/*", expect: deny }
+  - { agent: consultant, action: external_directory, resource: "/tmp/opencode/ocx-x/*", expect: deny }
+
+  # a verdict that names a secret file is still the reviewer's to write
+  - { agent: reviewer, action: shell, resource: "git notes --ref=ocreview add -f -F - abc1234 <<'OCREVIEW_NOTE_END'\nocreview: verdict=REQUEST_CHANGES\n\nThe handler reads config/.env on every request.\nOCREVIEW_NOTE_END", expect: allow }
