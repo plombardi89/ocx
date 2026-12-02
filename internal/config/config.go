@@ -39,6 +39,25 @@ var ScratchRoots = map[string]string{
 	"test-writer": "/tmp/opencode/tests",
 }
 
+// ReadOnlyShell lists every shell pattern a custom agent may allow, beyond
+// the extras for its scratch root and the reviewer's verdict note. OpenCode's
+// configuration can't share one list between agents, so each agent repeats
+// the patterns it needs and the checks hold them to this list.
+var ReadOnlyShell = []string{
+	"git status *", "git diff *", "git log *", "git show *", "git rev-parse *",
+	"git merge-base *", "git blame *", "git ls-files *", "git branch --show-current",
+	"git notes --ref=ocreview show *",
+	"go list *", "go doc *", "go env *", "go build *", "go test *", "go vet *",
+	"gofmt -l *", "gofmt -d *", "golangci-lint run *", "staticcheck *",
+	"pytest *", "python -m pytest *", "python3 -m pytest *",
+	"python -m unittest *", "python3 -m unittest *", "uv run pytest *",
+	"ruff check *", "mypy *",
+	"mvn test *", "mvn -q test *", "./mvnw test *", "gradle test *", "./gradlew test *",
+	"make test *", "make check *", "make check-offline *", "make lint *",
+	"bash -n *", "sh -n *", "shellcheck *",
+	"ls *", "wc *",
+}
+
 // BuiltinAgents are the agents OpenCode ships. Overrides of these must not
 // replace their system prompts.
 var BuiltinAgents = map[string]bool{

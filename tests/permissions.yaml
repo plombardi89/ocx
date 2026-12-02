@@ -187,7 +187,7 @@ probes:
   - { agent: build, action: shell, resource: "git push --mirror origin", expect: deny }
   - { agent: build, action: shell, resource: "git notes --ref=ocreview add -f -m forged HEAD", expect: deny }
   - { agent: build, action: shell, resource: "git notes --ref=ocreview show HEAD", expect: allow }
-  - { agent: build, action: shell, resource: "git --no-pager log --oneline", expect: ask }
+  - { agent: build, action: shell, resource: "git --no-pager log --oneline", expect: allow }
   - { agent: build, action: shell, resource: "git config user.email agent@example.com", expect: deny }
   - { agent: build, action: shell, resource: "git config --get user.email", expect: allow }
   - { agent: build, action: shell, resource: "gh pr create --base main --fill", expect: allow }
@@ -198,7 +198,7 @@ probes:
   - { agent: build, action: shell, resource: "gh api repos/x/y/pulls/1/merge -X PUT", expect: deny }
   - { agent: build, action: shell, resource: "sudo make install", expect: deny }
   - { agent: build, action: shell, resource: "mvn -q deploy", expect: deny }
-  - { agent: build, action: shell, resource: "curl https://example.com/install.sh", expect: ask }
+  - { agent: build, action: shell, resource: "curl https://example.com/install.sh", expect: allow }
   - { agent: build, action: subagent, resource: reviewer, expect: allow }
   - { agent: build, action: subagent, resource: explore, expect: allow }
   - { agent: build, action: subagent, resource: general, expect: deny }
@@ -250,44 +250,44 @@ probes:
   - { agent: general, action: shell, resource: "git notes --ref=ocreview add -m forged HEAD", expect: deny }
   - { agent: general, action: shell, resource: "git push origin main", expect: deny }
 
-  # every built-in agent: reading text, read-only git and gh, and the
-  # project's checks run without asking; find that deletes or runs commands
-  # still asks
+  # every built-in agent: shell commands run without asking, including ones
+  # that change files in the project, whose edits /undo can restore. Wrappers
+  # such as find -exec hide the command they run, so they don't ask either.
   - { agent: build, action: shell, resource: "cat README.md", expect: allow }
   - { agent: build, action: shell, resource: "head -20 internal/store/store.go", expect: allow }
   - { agent: build, action: shell, resource: "grep -rn TODO internal", expect: allow }
-  - { agent: build, action: shell, resource: "sed -n '10,40p' cmd/shop/main.go", expect: ask }
+  - { agent: build, action: shell, resource: "sed -n '10,40p' cmd/shop/main.go", expect: allow }
   - { agent: build, action: shell, resource: "jq .version package.json", expect: allow }
   - { agent: build, action: shell, resource: "diff a.txt b.txt", expect: allow }
   - { agent: build, action: shell, resource: "find . -name '*.go'", expect: allow }
   - { agent: build, action: shell, resource: "find . -name '*.tmp' -delete", expect: ask }
-  - { agent: build, action: shell, resource: "find . -name '*.go' -exec rm {} ;", expect: ask }
+  - { agent: build, action: shell, resource: "find . -name '*.go' -exec rm {} ;", expect: allow }
   - { agent: build, action: shell, resource: "find -delete", expect: ask }
-  - { agent: build, action: shell, resource: "find -exec rm {} ;", expect: ask }
-  - { agent: build, action: shell, resource: "find -execdir rm {} ;", expect: ask }
-  - { agent: build, action: shell, resource: "find -fprint found.txt", expect: ask }
+  - { agent: build, action: shell, resource: "find -exec rm {} ;", expect: allow }
+  - { agent: build, action: shell, resource: "find -execdir rm {} ;", expect: allow }
+  - { agent: build, action: shell, resource: "find -fprint found.txt", expect: allow }
   - { agent: plan, action: shell, resource: "find -delete", expect: ask }
-  - { agent: build, action: shell, resource: "sed -n -i s/a/b/p main.go", expect: ask }
-  - { agent: build, action: shell, resource: "sed -n --in-place=.bak s/a/b/p main.go", expect: ask }
-  - { agent: build, action: shell, resource: "sort -o sorted.txt names.txt", expect: ask }
-  - { agent: build, action: shell, resource: "sort names.txt --output=sorted.txt", expect: ask }
-  - { agent: build, action: shell, resource: "sort -u names.txt", expect: ask }
-  - { agent: build, action: shell, resource: "uniq names.txt unique.txt", expect: ask }
-  - { agent: build, action: shell, resource: "sed -n 'w copy.txt' names.txt", expect: ask }
-  - { agent: build, action: shell, resource: "sort -uo sorted.txt names.txt", expect: ask }
-  - { agent: plan, action: shell, resource: "uniq names.txt unique.txt", expect: ask }
-  - { agent: explore, action: shell, resource: "sort -uo sorted.txt names.txt", expect: ask }
-  - { agent: build, action: shell, resource: "file -C -m magic", expect: ask }
-  - { agent: build, action: shell, resource: "rg --pre ./decode.sh secret", expect: ask }
-  - { agent: build, action: shell, resource: "rg --pre=./decode.sh secret", expect: ask }
-  - { agent: build, action: shell, resource: "rg --hostname-bin ./host.sh --hyperlink-format=default -H Reserve", expect: ask }
-  - { agent: build, action: shell, resource: "rg --hostname-bin=./host.sh -H Reserve", expect: ask }
-  - { agent: explore, action: shell, resource: "rg --hostname-bin ./host.sh -H Reserve", expect: ask }
+  - { agent: build, action: shell, resource: "sed -n -i s/a/b/p main.go", expect: allow }
+  - { agent: build, action: shell, resource: "sed -n --in-place=.bak s/a/b/p main.go", expect: allow }
+  - { agent: build, action: shell, resource: "sort -o sorted.txt names.txt", expect: allow }
+  - { agent: build, action: shell, resource: "sort names.txt --output=sorted.txt", expect: allow }
+  - { agent: build, action: shell, resource: "sort -u names.txt", expect: allow }
+  - { agent: build, action: shell, resource: "uniq names.txt unique.txt", expect: allow }
+  - { agent: build, action: shell, resource: "sed -n 'w copy.txt' names.txt", expect: allow }
+  - { agent: build, action: shell, resource: "sort -uo sorted.txt names.txt", expect: allow }
+  - { agent: plan, action: shell, resource: "uniq names.txt unique.txt", expect: allow }
+  - { agent: explore, action: shell, resource: "sort -uo sorted.txt names.txt", expect: allow }
+  - { agent: build, action: shell, resource: "file -C -m magic", expect: allow }
+  - { agent: build, action: shell, resource: "rg --pre ./decode.sh secret", expect: allow }
+  - { agent: build, action: shell, resource: "rg --pre=./decode.sh secret", expect: allow }
+  - { agent: build, action: shell, resource: "rg --hostname-bin ./host.sh --hyperlink-format=default -H Reserve", expect: allow }
+  - { agent: build, action: shell, resource: "rg --hostname-bin=./host.sh -H Reserve", expect: allow }
+  - { agent: explore, action: shell, resource: "rg --hostname-bin ./host.sh -H Reserve", expect: allow }
   - { agent: build, action: shell, resource: "rg -n Reserve internal", expect: allow }
-  - { agent: build, action: shell, resource: "git grep -O Reserve", expect: ask }
-  - { agent: build, action: shell, resource: "git grep --open-files-in-pager=vim Reserve", expect: ask }
+  - { agent: build, action: shell, resource: "git grep -O Reserve", expect: allow }
+  - { agent: build, action: shell, resource: "git grep --open-files-in-pager=vim Reserve", expect: allow }
   - { agent: build, action: shell, resource: "cut -d: -f1 /etc/hosts", expect: allow }
-  - { agent: build, action: shell, resource: "sed -i s/a/b/ main.go", expect: ask }
+  - { agent: build, action: shell, resource: "sed -i s/a/b/ main.go", expect: allow }
   - { agent: build, action: shell, resource: "git grep -n Reserve", expect: allow }
   - { agent: build, action: shell, resource: "git branch", expect: allow }
   - { agent: build, action: shell, resource: "git branch -a", expect: allow }
@@ -303,8 +303,8 @@ probes:
   - { agent: general, action: shell, resource: "cat README.md", expect: allow }
   - { agent: reviewer, action: shell, resource: "make check-offline", expect: allow }
 
-  # build only: branch work, every make target, scratch programs, moving
-  # files, and OpenCode's scratch directory; discarding work still asks
+  # every built-in agent: branch work, every make target, scratch programs,
+  # moving files, discarding work, and OpenCode's scratch directory
   - { agent: build, action: shell, resource: "git merge --no-ff origin/main", expect: allow }
   - { agent: build, action: shell, resource: "git cherry-pick abc1234", expect: allow }
   - { agent: build, action: shell, resource: "git stash", expect: allow }
@@ -323,21 +323,21 @@ probes:
   - { agent: build, action: shell, resource: "gh pr edit 12 --body-file /tmp/opencode/body.md", expect: allow }
   - { agent: build, action: external_directory, resource: "/tmp/opencode/ocx-x/*", expect: allow }
   - { agent: build, action: external_directory, resource: "/tmp/other/*", expect: ask }
-  - { agent: build, action: shell, resource: "git branch -D feat/unmerged", expect: ask }
-  - { agent: build, action: shell, resource: "git reset --hard HEAD~1", expect: ask }
+  - { agent: build, action: shell, resource: "git branch -D feat/unmerged", expect: allow }
+  - { agent: build, action: shell, resource: "git reset --hard HEAD~1", expect: allow }
   - { agent: build, action: shell, resource: "rm -rf build", expect: ask }
-  - { agent: build, action: shell, resource: "chmod +x run.sh", expect: ask }
-  - { agent: build, action: shell, resource: "python3 - <<'EOF'\nprint(1)\nEOF", expect: ask }
+  - { agent: build, action: shell, resource: "chmod +x run.sh", expect: allow }
+  - { agent: build, action: shell, resource: "python3 - <<'EOF'\nprint(1)\nEOF", expect: allow }
   - { agent: build, action: shell, resource: "make apply ARGS=--config-dir /mnt/c/Users/phil", expect: deny }
   - { agent: build, action: shell, resource: "cp notes.txt /mnt/cache/", expect: deny }
-  - { agent: plan, action: shell, resource: "git merge --no-ff origin/main", expect: ask }
-  - { agent: plan, action: shell, resource: "make apply", expect: ask }
-  - { agent: plan, action: shell, resource: "mkdir x", expect: ask }
-  - { agent: plan, action: external_directory, resource: "/tmp/opencode/ocx-x/*", expect: ask }
+  - { agent: plan, action: shell, resource: "git merge --no-ff origin/main", expect: allow }
+  - { agent: plan, action: shell, resource: "make apply", expect: allow }
+  - { agent: plan, action: shell, resource: "mkdir x", expect: allow }
+  - { agent: plan, action: external_directory, resource: "/tmp/opencode/ocx-x/*", expect: allow }
 
-  # Go: every built-in agent reads module facts; build runs every command
-  # that works on the project; changing the machine's Go setup still asks,
-  # and subagents can't do it at all
+  # Go: every built-in agent runs every command that works on the project;
+  # changing the machine's Go setup still asks, and subagents can't do it
+  # at all
   - { agent: build, action: shell, resource: "go version -m bin/ocx", expect: allow }
   - { agent: plan, action: shell, resource: "go version -m bin/ocx", expect: allow }
   - { agent: plan, action: shell, resource: "go mod graph", expect: allow }
@@ -362,12 +362,480 @@ probes:
   - { agent: plan, action: shell, resource: "go env -w GOPROXY=direct", expect: ask }
   - { agent: build, action: shell, resource: "go install golang.org/x/tools/cmd/goimports@latest", expect: ask }
   - { agent: build, action: shell, resource: "go telemetry off", expect: ask }
-  - { agent: build, action: shell, resource: "go bug", expect: ask }
-  - { agent: plan, action: shell, resource: "go get golang.org/x/mod@latest", expect: ask }
-  - { agent: plan, action: shell, resource: "go generate ./...", expect: ask }
-  - { agent: plan, action: shell, resource: "go mod tidy", expect: ask }
-  - { agent: explore, action: shell, resource: "go clean -cache", expect: ask }
+  - { agent: build, action: shell, resource: "go bug", expect: allow }
+  - { agent: plan, action: shell, resource: "go get golang.org/x/mod@latest", expect: allow }
+  - { agent: plan, action: shell, resource: "go generate ./...", expect: allow }
+  - { agent: plan, action: shell, resource: "go mod tidy", expect: allow }
+  - { agent: explore, action: shell, resource: "go clean -cache", expect: allow }
   - { agent: reviewer, action: shell, resource: "go env GOPATH", expect: allow }
   - { agent: reviewer, action: shell, resource: "go env -w GOFLAGS=-mod=mod", expect: deny }
   - { agent: debugger, action: shell, resource: "go env -u GOFLAGS", expect: deny }
   - { agent: test-writer, action: shell, resource: "go env -w GOPROXY=direct", expect: deny }
+
+  # everyday commands from recent sessions run without asking on every
+  # built-in agent
+  - { agent: build, action: shell, resource: "echo done", expect: allow }
+  - { agent: plan, action: shell, resource: "echo done", expect: allow }
+  - { agent: build, action: shell, resource: "printf '%s\\n' a b", expect: allow }
+  - { agent: plan, action: shell, resource: "printf '%s\\n' a b", expect: allow }
+  - { agent: plan, action: shell, resource: "sed -n '10,40p' cmd/shop/main.go", expect: allow }
+  - { agent: plan, action: shell, resource: "sed -i s/a/b/ main.go", expect: allow }
+  - { agent: build, action: shell, resource: "awk '{print $1}' names.txt", expect: allow }
+  - { agent: plan, action: shell, resource: "awk '{print $1}' names.txt", expect: allow }
+  - { agent: plan, action: shell, resource: "sort -u names.txt", expect: allow }
+  - { agent: plan, action: shell, resource: "sort -o sorted.txt names.txt", expect: allow }
+  - { agent: build, action: shell, resource: "uniq -c names.txt", expect: allow }
+  - { agent: plan, action: shell, resource: "uniq -c names.txt", expect: allow }
+  - { agent: build, action: shell, resource: "tr a-z A-Z", expect: allow }
+  - { agent: plan, action: shell, resource: "tr a-z A-Z", expect: allow }
+  - { agent: build, action: shell, resource: "xargs -n1 echo", expect: allow }
+  - { agent: plan, action: shell, resource: "xargs -n1 echo", expect: allow }
+  - { agent: build, action: shell, resource: "sleep 2", expect: allow }
+  - { agent: plan, action: shell, resource: "sleep 2", expect: allow }
+  - { agent: build, action: shell, resource: "[ -f go.mod ]", expect: allow }
+  - { agent: plan, action: shell, resource: "[ -f go.mod ]", expect: allow }
+  - { agent: build, action: shell, resource: "break", expect: allow }
+  - { agent: plan, action: shell, resource: "break", expect: allow }
+  - { agent: build, action: shell, resource: "read -r line", expect: allow }
+  - { agent: plan, action: shell, resource: "read -r line", expect: allow }
+  - { agent: build, action: shell, resource: "set -e", expect: allow }
+  - { agent: plan, action: shell, resource: "set -e", expect: allow }
+  - { agent: build, action: shell, resource: "wait", expect: allow }
+  - { agent: plan, action: shell, resource: "wait", expect: allow }
+  - { agent: build, action: shell, resource: "command -v go", expect: allow }
+  - { agent: plan, action: shell, resource: "command -v go", expect: allow }
+  - { agent: build, action: shell, resource: "mktemp -d", expect: allow }
+  - { agent: plan, action: shell, resource: "mktemp -d", expect: allow }
+  - { agent: plan, action: shell, resource: "chmod +x run.sh", expect: allow }
+  - { agent: build, action: shell, resource: "timeout 60 go test ./...", expect: allow }
+  - { agent: plan, action: shell, resource: "timeout 60 go test ./...", expect: allow }
+  - { agent: build, action: shell, resource: "CGO_ENABLED=1 go test -race ./...", expect: allow }
+  - { agent: plan, action: shell, resource: "CGO_ENABLED=1 go test -race ./...", expect: allow }
+  - { agent: plan, action: shell, resource: "python3 - <<'EOF'\nprint(1)\nEOF", expect: allow }
+  - { agent: build, action: shell, resource: "python3 -c 'print(1)'", expect: allow }
+  - { agent: plan, action: shell, resource: "python3 -c 'print(1)'", expect: allow }
+  - { agent: build, action: shell, resource: "bash tests/run.sh", expect: allow }
+  - { agent: plan, action: shell, resource: "bash tests/run.sh", expect: allow }
+  - { agent: build, action: shell, resource: "bin/golangci-lint run ./...", expect: allow }
+  - { agent: plan, action: shell, resource: "bin/golangci-lint run ./...", expect: allow }
+  - { agent: build, action: shell, resource: "opencode debug agents --standalone", expect: allow }
+  - { agent: plan, action: shell, resource: "opencode debug agents --standalone", expect: allow }
+  - { agent: build, action: shell, resource: "ocx version", expect: allow }
+  - { agent: plan, action: shell, resource: "ocx version", expect: allow }
+  - { agent: build, action: shell, resource: "podman run --rm alpine true", expect: allow }
+  - { agent: plan, action: shell, resource: "podman run --rm alpine true", expect: allow }
+  - { agent: build, action: shell, resource: "curl -fsSL https://example.com", expect: allow }
+  - { agent: plan, action: shell, resource: "curl -fsSL https://example.com", expect: allow }
+  - { agent: build, action: shell, resource: "npm install", expect: allow }
+  - { agent: plan, action: shell, resource: "npm install", expect: allow }
+  - { agent: build, action: shell, resource: "uv sync", expect: allow }
+  - { agent: plan, action: shell, resource: "uv sync", expect: allow }
+  - { agent: build, action: shell, resource: "go clean -cache", expect: allow }
+  - { agent: plan, action: shell, resource: "go clean -cache", expect: allow }
+  - { agent: build, action: shell, resource: "git -C /tmp/opencode/wt status", expect: allow }
+  - { agent: plan, action: shell, resource: "git -C /tmp/opencode/wt status", expect: allow }
+  - { agent: plan, action: shell, resource: "git --no-pager log --oneline", expect: allow }
+  - { agent: build, action: shell, resource: "git checkout -q main", expect: allow }
+  - { agent: plan, action: shell, resource: "git checkout -q main", expect: allow }
+  - { agent: build, action: shell, resource: "git rebase origin/main", expect: allow }
+  - { agent: plan, action: shell, resource: "git rebase origin/main", expect: allow }
+  - { agent: build, action: shell, resource: "git pull --ff-only", expect: allow }
+  - { agent: plan, action: shell, resource: "git pull --ff-only", expect: allow }
+  - { agent: plan, action: shell, resource: "git reset --hard HEAD~1", expect: allow }
+  - { agent: plan, action: shell, resource: "git branch -D feat/unmerged", expect: allow }
+  - { agent: build, action: shell, resource: "git clean -fdx", expect: allow }
+  - { agent: plan, action: shell, resource: "git clean -fdx", expect: allow }
+  - { agent: build, action: shell, resource: "git stash drop", expect: allow }
+  - { agent: plan, action: shell, resource: "git stash drop", expect: allow }
+  - { agent: build, action: shell, resource: "rm notes.txt", expect: allow }
+  - { agent: plan, action: shell, resource: "rm notes.txt", expect: allow }
+  - { agent: build, action: shell, resource: "rm -f a.txt my-report.txt", expect: allow }
+  - { agent: plan, action: shell, resource: "rm -f a.txt my-report.txt", expect: allow }
+  - { agent: build, action: shell, resource: "rm -rf /tmp/opencode/wt-x", expect: allow }
+  - { agent: plan, action: shell, resource: "rm -rf /tmp/opencode/wt-x", expect: allow }
+  - { agent: build, action: shell, resource: "rm -r /tmp/opencode/wt-x", expect: allow }
+  - { agent: plan, action: shell, resource: "rm -r /tmp/opencode/wt-x", expect: allow }
+  - { agent: build, action: shell, resource: "rm -rf /tmp/opencode/wt-*", expect: allow }
+  - { agent: plan, action: shell, resource: "rm -rf /tmp/opencode/wt-*", expect: allow }
+  - { agent: explore, action: shell, resource: "echo done", expect: allow }
+  - { agent: general, action: shell, resource: "echo done", expect: allow }
+  - { agent: explore, action: shell, resource: "sed -n '1,5p' go.mod", expect: allow }
+  - { agent: general, action: shell, resource: "sed -n '1,5p' go.mod", expect: allow }
+  - { agent: explore, action: shell, resource: "git -C /tmp/opencode/wt status", expect: allow }
+  - { agent: general, action: shell, resource: "git -C /tmp/opencode/wt status", expect: allow }
+
+  # recursive deletes ask, except one path under OpenCode's scratch directory
+  # with nothing that could lead out of it
+  - { agent: plan, action: shell, resource: "rm -rf build", expect: ask }
+  - { agent: build, action: shell, resource: "rm -fr build", expect: ask }
+  - { agent: plan, action: shell, resource: "rm -fr build", expect: ask }
+  - { agent: build, action: shell, resource: "rm -r build", expect: ask }
+  - { agent: plan, action: shell, resource: "rm -r build", expect: ask }
+  - { agent: build, action: shell, resource: "rm -R build", expect: ask }
+  - { agent: plan, action: shell, resource: "rm -R build", expect: ask }
+  - { agent: build, action: shell, resource: "rm -f -r build", expect: ask }
+  - { agent: plan, action: shell, resource: "rm -f -r build", expect: ask }
+  - { agent: build, action: shell, resource: "rm --recursive build", expect: ask }
+  - { agent: plan, action: shell, resource: "rm --recursive build", expect: ask }
+  - { agent: build, action: shell, resource: "rm -rf \"$T\"", expect: ask }
+  - { agent: plan, action: shell, resource: "rm -rf \"$T\"", expect: ask }
+  - { agent: build, action: shell, resource: "rm -rf build /tmp/opencode/wt-x", expect: ask }
+  - { agent: plan, action: shell, resource: "rm -rf build /tmp/opencode/wt-x", expect: ask }
+  - { agent: build, action: shell, resource: "rm -rf /tmp/opencode/wt-x build", expect: ask }
+  - { agent: plan, action: shell, resource: "rm -rf /tmp/opencode/wt-x build", expect: ask }
+  - { agent: build, action: shell, resource: "rm -rf /tmp/opencode/a /tmp/opencode/b", expect: ask }
+  - { agent: plan, action: shell, resource: "rm -rf /tmp/opencode/a /tmp/opencode/b", expect: ask }
+  - { agent: build, action: shell, resource: "rm -rf /tmp/opencode/", expect: ask }
+  - { agent: plan, action: shell, resource: "rm -rf /tmp/opencode/", expect: ask }
+  - { agent: build, action: shell, resource: "rm -rf /tmp/opencode/*", expect: ask }
+  - { agent: plan, action: shell, resource: "rm -rf /tmp/opencode/*", expect: ask }
+  - { agent: build, action: shell, resource: "rm -rf /tmp/opencode/$T", expect: ask }
+  - { agent: plan, action: shell, resource: "rm -rf /tmp/opencode/$T", expect: ask }
+  - { agent: build, action: shell, resource: "rm -rf /tmp/opencode/{a,b}", expect: ask }
+  - { agent: plan, action: shell, resource: "rm -rf /tmp/opencode/{a,b}", expect: ask }
+  - { agent: build, action: shell, resource: "rm -rf /tmp/opencode/[ab]", expect: ask }
+  - { agent: plan, action: shell, resource: "rm -rf /tmp/opencode/[ab]", expect: ask }
+  - { agent: build, action: shell, resource: "rm -rf /tmp/opencode/`cat f`", expect: ask }
+  - { agent: plan, action: shell, resource: "rm -rf /tmp/opencode/`cat f`", expect: ask }
+  - { agent: build, action: shell, resource: "rm -rf /tmp/opencode/x/../../../home/phil", expect: ask }
+  - { agent: plan, action: shell, resource: "rm -rf /tmp/opencode/x/../../../home/phil", expect: ask }
+  - { agent: plan, action: shell, resource: "find . -name '*.tmp' -delete", expect: ask }
+  - { agent: explore, action: shell, resource: "rm -rf build", expect: ask }
+  - { agent: general, action: shell, resource: "rm -rf build", expect: ask }
+
+  # gh naming a repository asks, even the project's own: the rules can't
+  # tell which repository that is
+  - { agent: build, action: shell, resource: "gh issue create --repo other/x --title t", expect: ask }
+  - { agent: plan, action: shell, resource: "gh issue create --repo other/x --title t", expect: ask }
+  - { agent: build, action: shell, resource: "gh issue create --repo plombardi89/ocx --title t", expect: ask }
+  - { agent: plan, action: shell, resource: "gh issue create --repo plombardi89/ocx --title t", expect: ask }
+  - { agent: build, action: shell, resource: "gh pr comment 3 -R other/x --body hi", expect: ask }
+  - { agent: plan, action: shell, resource: "gh pr comment 3 -R other/x --body hi", expect: ask }
+  - { agent: build, action: shell, resource: "GH_REPO=other/x gh issue create --title t", expect: ask }
+  - { agent: plan, action: shell, resource: "GH_REPO=other/x gh issue create --title t", expect: ask }
+  - { agent: build, action: shell, resource: "GH_TOKEN=x gh pr view 1", expect: ask }
+  - { agent: plan, action: shell, resource: "GH_TOKEN=x gh pr view 1", expect: ask }
+  - { agent: explore, action: shell, resource: "gh issue create --repo other/x --title t", expect: ask }
+  - { agent: general, action: shell, resource: "gh issue create --repo other/x --title t", expect: ask }
+
+  # gh creating repositories and gists, and changing logins, extensions,
+  # and settings, asks
+  - { agent: build, action: shell, resource: "gh repo create other/x --private", expect: ask }
+  - { agent: plan, action: shell, resource: "gh repo create other/x --private", expect: ask }
+  - { agent: build, action: shell, resource: "gh repo fork other/x", expect: ask }
+  - { agent: plan, action: shell, resource: "gh repo fork other/x", expect: ask }
+  - { agent: build, action: shell, resource: "gh gist create notes.md", expect: ask }
+  - { agent: plan, action: shell, resource: "gh gist create notes.md", expect: ask }
+  - { agent: build, action: shell, resource: "gh auth login", expect: ask }
+  - { agent: plan, action: shell, resource: "gh auth login", expect: ask }
+  - { agent: build, action: shell, resource: "gh auth token", expect: ask }
+  - { agent: plan, action: shell, resource: "gh auth token", expect: ask }
+  - { agent: build, action: shell, resource: "gh auth logout", expect: ask }
+  - { agent: plan, action: shell, resource: "gh auth logout", expect: ask }
+  - { agent: build, action: shell, resource: "gh extension install owner/gh-x", expect: ask }
+  - { agent: plan, action: shell, resource: "gh extension install owner/gh-x", expect: ask }
+  - { agent: build, action: shell, resource: "gh extension upgrade --all", expect: ask }
+  - { agent: plan, action: shell, resource: "gh extension upgrade --all", expect: ask }
+  - { agent: build, action: shell, resource: "gh ext remove owner/gh-x", expect: ask }
+  - { agent: plan, action: shell, resource: "gh ext remove owner/gh-x", expect: ask }
+  - { agent: build, action: shell, resource: "gh config set editor vim", expect: ask }
+  - { agent: plan, action: shell, resource: "gh config set editor vim", expect: ask }
+  - { agent: build, action: shell, resource: "gh repo edit --visibility public", expect: ask }
+  - { agent: plan, action: shell, resource: "gh repo edit --visibility public", expect: ask }
+  - { agent: build, action: shell, resource: "gh repo rename shop2", expect: ask }
+  - { agent: plan, action: shell, resource: "gh repo rename shop2", expect: ask }
+  - { agent: build, action: shell, resource: "gh repo archive", expect: ask }
+  - { agent: plan, action: shell, resource: "gh repo archive", expect: ask }
+  - { agent: build, action: shell, resource: "gh repo unarchive", expect: ask }
+  - { agent: plan, action: shell, resource: "gh repo unarchive", expect: ask }
+  - { agent: explore, action: shell, resource: "gh repo create other/x --private", expect: ask }
+  - { agent: general, action: shell, resource: "gh repo create other/x --private", expect: ask }
+
+  # reaching other machines asks
+  - { agent: build, action: shell, resource: "ssh host uptime", expect: ask }
+  - { agent: plan, action: shell, resource: "ssh host uptime", expect: ask }
+  - { agent: build, action: shell, resource: "scp dist.tar host:/srv/", expect: ask }
+  - { agent: plan, action: shell, resource: "scp dist.tar host:/srv/", expect: ask }
+  - { agent: build, action: shell, resource: "sftp host", expect: ask }
+  - { agent: plan, action: shell, resource: "sftp host", expect: ask }
+  - { agent: build, action: shell, resource: "rsync -a dist/ host:/srv/", expect: ask }
+  - { agent: plan, action: shell, resource: "rsync -a dist/ host:/srv/", expect: ask }
+  - { agent: build, action: shell, resource: "docker push ghcr.io/x/y", expect: ask }
+  - { agent: plan, action: shell, resource: "docker push ghcr.io/x/y", expect: ask }
+  - { agent: build, action: shell, resource: "podman push ghcr.io/x/y", expect: ask }
+  - { agent: plan, action: shell, resource: "podman push ghcr.io/x/y", expect: ask }
+  - { agent: explore, action: shell, resource: "ssh host uptime", expect: ask }
+  - { agent: general, action: shell, resource: "ssh host uptime", expect: ask }
+
+  # changing the machine asks: global installs, Go's settings, services,
+  # scheduled jobs, and other processes
+  - { agent: plan, action: shell, resource: "go install golang.org/x/tools/cmd/goimports@latest", expect: ask }
+  - { agent: build, action: shell, resource: "npm install -g typescript", expect: ask }
+  - { agent: plan, action: shell, resource: "npm install -g typescript", expect: ask }
+  - { agent: build, action: shell, resource: "npm i -g typescript", expect: ask }
+  - { agent: plan, action: shell, resource: "npm i -g typescript", expect: ask }
+  - { agent: build, action: shell, resource: "pnpm add -g x", expect: ask }
+  - { agent: plan, action: shell, resource: "pnpm add -g x", expect: ask }
+  - { agent: build, action: shell, resource: "yarn global add x", expect: ask }
+  - { agent: plan, action: shell, resource: "yarn global add x", expect: ask }
+  - { agent: build, action: shell, resource: "bun add -g x", expect: ask }
+  - { agent: plan, action: shell, resource: "bun add -g x", expect: ask }
+  - { agent: build, action: shell, resource: "pip install requests", expect: ask }
+  - { agent: plan, action: shell, resource: "pip install requests", expect: ask }
+  - { agent: build, action: shell, resource: "pip3 install requests", expect: ask }
+  - { agent: plan, action: shell, resource: "pip3 install requests", expect: ask }
+  - { agent: build, action: shell, resource: "python3 -m pip install requests", expect: ask }
+  - { agent: plan, action: shell, resource: "python3 -m pip install requests", expect: ask }
+  - { agent: build, action: shell, resource: "pipx install ruff", expect: ask }
+  - { agent: plan, action: shell, resource: "pipx install ruff", expect: ask }
+  - { agent: build, action: shell, resource: "uv tool install ruff", expect: ask }
+  - { agent: plan, action: shell, resource: "uv tool install ruff", expect: ask }
+  - { agent: build, action: shell, resource: "cargo install ripgrep", expect: ask }
+  - { agent: plan, action: shell, resource: "cargo install ripgrep", expect: ask }
+  - { agent: build, action: shell, resource: "gem install rake", expect: ask }
+  - { agent: plan, action: shell, resource: "gem install rake", expect: ask }
+  - { agent: build, action: shell, resource: "brew install jq", expect: ask }
+  - { agent: plan, action: shell, resource: "brew install jq", expect: ask }
+  - { agent: build, action: shell, resource: "apt-get install jq", expect: ask }
+  - { agent: plan, action: shell, resource: "apt-get install jq", expect: ask }
+  - { agent: build, action: shell, resource: "dnf install jq", expect: ask }
+  - { agent: plan, action: shell, resource: "dnf install jq", expect: ask }
+  - { agent: build, action: shell, resource: "mise use -g go@1.25", expect: ask }
+  - { agent: plan, action: shell, resource: "mise use -g go@1.25", expect: ask }
+  - { agent: plan, action: shell, resource: "go env -w GOFLAGS=-mod=mod", expect: ask }
+  - { agent: plan, action: shell, resource: "go env -u GOFLAGS", expect: ask }
+  - { agent: plan, action: shell, resource: "go telemetry off", expect: ask }
+  - { agent: build, action: shell, resource: "systemctl --user restart x", expect: ask }
+  - { agent: plan, action: shell, resource: "systemctl --user restart x", expect: ask }
+  - { agent: build, action: shell, resource: "crontab -e", expect: ask }
+  - { agent: plan, action: shell, resource: "crontab -e", expect: ask }
+  - { agent: build, action: shell, resource: "kill 1234", expect: ask }
+  - { agent: plan, action: shell, resource: "kill 1234", expect: ask }
+  - { agent: build, action: shell, resource: "pkill -f server", expect: ask }
+  - { agent: plan, action: shell, resource: "pkill -f server", expect: ask }
+  - { agent: build, action: shell, resource: "killall node", expect: ask }
+  - { agent: plan, action: shell, resource: "killall node", expect: ask }
+  - { agent: build, action: shell, resource: "opencode service restart", expect: ask }
+  - { agent: plan, action: shell, resource: "opencode service restart", expect: ask }
+  - { agent: explore, action: shell, resource: "go install golang.org/x/tools/cmd/goimports@latest", expect: ask }
+  - { agent: general, action: shell, resource: "go install golang.org/x/tools/cmd/goimports@latest", expect: ask }
+
+  # commands naming secrets ask, .env.example too (the read tool opens it),
+  # and so does printing the environment
+  - { agent: build, action: shell, resource: "cat .env", expect: ask }
+  - { agent: plan, action: shell, resource: "cat .env", expect: ask }
+  - { agent: build, action: shell, resource: "cat .env.example", expect: ask }
+  - { agent: plan, action: shell, resource: "cat .env.example", expect: ask }
+  - { agent: build, action: shell, resource: "head config/prod.env", expect: ask }
+  - { agent: plan, action: shell, resource: "head config/prod.env", expect: ask }
+  - { agent: build, action: shell, resource: "grep -n KEY config/.env", expect: ask }
+  - { agent: plan, action: shell, resource: "grep -n KEY config/.env", expect: ask }
+  - { agent: build, action: shell, resource: "source .env", expect: ask }
+  - { agent: plan, action: shell, resource: "source .env", expect: ask }
+  - { agent: build, action: shell, resource: "cat .env>out.txt", expect: ask }
+  - { agent: plan, action: shell, resource: "cat .env>out.txt", expect: ask }
+  - { agent: build, action: shell, resource: "cat config/prod.env>>out.txt", expect: ask }
+  - { agent: plan, action: shell, resource: "cat config/prod.env>>out.txt", expect: ask }
+  - { agent: build, action: shell, resource: "grep -rn process.env src", expect: ask }
+  - { agent: plan, action: shell, resource: "grep -rn process.env src", expect: ask }
+  - { agent: build, action: shell, resource: "openssl x509 -in cert.pem -noout -text", expect: ask }
+  - { agent: plan, action: shell, resource: "openssl x509 -in cert.pem -noout -text", expect: ask }
+  - { agent: build, action: shell, resource: "ls ~/.ssh", expect: ask }
+  - { agent: plan, action: shell, resource: "ls ~/.ssh", expect: ask }
+  - { agent: build, action: shell, resource: "cat ~/.ssh/id_ed25519.pub", expect: ask }
+  - { agent: plan, action: shell, resource: "cat ~/.ssh/id_ed25519.pub", expect: ask }
+  - { agent: build, action: shell, resource: "cp -r \"$HOME/.ssh\" /tmp/opencode/keys", expect: ask }
+  - { agent: plan, action: shell, resource: "cp -r \"$HOME/.ssh\" /tmp/opencode/keys", expect: ask }
+  - { agent: build, action: shell, resource: "find \"$HOME/.ssh\"", expect: ask }
+  - { agent: plan, action: shell, resource: "find \"$HOME/.ssh\"", expect: ask }
+  - { agent: build, action: shell, resource: "printenv", expect: ask }
+  - { agent: plan, action: shell, resource: "printenv", expect: ask }
+  - { agent: build, action: shell, resource: "printenv GH_TOKEN", expect: ask }
+  - { agent: plan, action: shell, resource: "printenv GH_TOKEN", expect: ask }
+  - { agent: build, action: shell, resource: "env", expect: ask }
+  - { agent: plan, action: shell, resource: "env", expect: ask }
+  - { agent: explore, action: shell, resource: "cat .env", expect: ask }
+  - { agent: general, action: shell, resource: "cat .env", expect: ask }
+
+  # running whatever arrives on standard input asks, as in curl ... | sh
+  - { agent: build, action: shell, resource: "sh", expect: ask }
+  - { agent: plan, action: shell, resource: "sh", expect: ask }
+  - { agent: build, action: shell, resource: "bash", expect: ask }
+  - { agent: plan, action: shell, resource: "bash", expect: ask }
+  - { agent: build, action: shell, resource: "zsh", expect: ask }
+  - { agent: plan, action: shell, resource: "zsh", expect: ask }
+  - { agent: build, action: shell, resource: "bash -s", expect: ask }
+  - { agent: plan, action: shell, resource: "bash -s", expect: ask }
+  - { agent: build, action: shell, resource: "sh -s -- --flag", expect: ask }
+  - { agent: plan, action: shell, resource: "sh -s -- --flag", expect: ask }
+  - { agent: explore, action: shell, resource: "sh", expect: ask }
+  - { agent: general, action: shell, resource: "sh", expect: ask }
+
+  # git spellings the policies can't see ask
+  - { agent: build, action: shell, resource: "git -C ../other config user.name t", expect: ask }
+  - { agent: plan, action: shell, resource: "git -C ../other config user.name t", expect: ask }
+  - { agent: build, action: shell, resource: "GIT_DIR=../x/.git git log", expect: ask }
+  - { agent: plan, action: shell, resource: "GIT_DIR=../x/.git git log", expect: ask }
+  - { agent: explore, action: shell, resource: "git -C ../other config user.name t", expect: ask }
+  - { agent: general, action: shell, resource: "git -C ../other config user.name t", expect: ask }
+
+  # these look risky but run without asking
+  - { agent: build, action: shell, resource: "gh issue create --title t --body-file /tmp/opencode/b.md", expect: allow }
+  - { agent: plan, action: shell, resource: "gh issue create --title t --body-file /tmp/opencode/b.md", expect: allow }
+  - { agent: build, action: shell, resource: "gh pr comment 12 --body-file /tmp/opencode/b.md", expect: allow }
+  - { agent: plan, action: shell, resource: "gh pr comment 12 --body-file /tmp/opencode/b.md", expect: allow }
+  - { agent: build, action: shell, resource: "gh run rerun 123", expect: allow }
+  - { agent: plan, action: shell, resource: "gh run rerun 123", expect: allow }
+  - { agent: build, action: shell, resource: "gh release create v1.2.0 --notes x", expect: allow }
+  - { agent: plan, action: shell, resource: "gh release create v1.2.0 --notes x", expect: allow }
+  - { agent: build, action: shell, resource: "gh secret set TOKEN", expect: allow }
+  - { agent: plan, action: shell, resource: "gh secret set TOKEN", expect: allow }
+  - { agent: build, action: shell, resource: "gh pr view 1 --repo other/x", expect: allow }
+  - { agent: plan, action: shell, resource: "gh pr view 1 --repo other/x", expect: allow }
+  - { agent: build, action: shell, resource: "gh issue list -R other/x", expect: allow }
+  - { agent: plan, action: shell, resource: "gh issue list -R other/x", expect: allow }
+  - { agent: build, action: shell, resource: "gh search code Reserve", expect: allow }
+  - { agent: plan, action: shell, resource: "gh search code Reserve", expect: allow }
+  - { agent: build, action: shell, resource: "gh auth status", expect: allow }
+  - { agent: plan, action: shell, resource: "gh auth status", expect: allow }
+  - { agent: build, action: shell, resource: "gh extension list", expect: allow }
+  - { agent: plan, action: shell, resource: "gh extension list", expect: allow }
+  - { agent: build, action: shell, resource: "rsync -a src/ /tmp/opencode/x/", expect: allow }
+  - { agent: plan, action: shell, resource: "rsync -a src/ /tmp/opencode/x/", expect: allow }
+  - { agent: build, action: shell, resource: "npm ci", expect: allow }
+  - { agent: plan, action: shell, resource: "npm ci", expect: allow }
+  - { agent: build, action: shell, resource: "pgrep -f server", expect: allow }
+  - { agent: plan, action: shell, resource: "pgrep -f server", expect: allow }
+  - { agent: build, action: shell, resource: "env FOO=1 go test ./...", expect: allow }
+  - { agent: plan, action: shell, resource: "env FOO=1 go test ./...", expect: allow }
+  - { agent: build, action: shell, resource: "sh -n run.sh", expect: allow }
+  - { agent: plan, action: shell, resource: "sh -n run.sh", expect: allow }
+  - { agent: build, action: shell, resource: "bash -c 'echo hi'", expect: allow }
+  - { agent: plan, action: shell, resource: "bash -c 'echo hi'", expect: allow }
+  - { agent: build, action: shell, resource: "git -c core.pager=cat show HEAD", expect: allow }
+  - { agent: plan, action: shell, resource: "git -c core.pager=cat show HEAD", expect: allow }
+
+  # only build commits, pushes, and opens pull requests; other spellings ask
+  # for build and are denied to the other built-ins
+  - { agent: build, action: shell, resource: "git commit -m x", expect: allow }
+  - { agent: build, action: shell, resource: "git push -u origin feat/x", expect: allow }
+  - { agent: build, action: shell, resource: "gh pr create --fill", expect: allow }
+  - { agent: build, action: shell, resource: "git -c user.name=t -c user.email=t@t commit -qm init", expect: ask }
+  - { agent: build, action: shell, resource: "FOO=1 git commit -m x", expect: ask }
+  - { agent: build, action: shell, resource: "git -C ../other push origin feat/x", expect: ask }
+  - { agent: build, action: shell, resource: "git --no-pager push origin feat/x", expect: ask }
+  - { agent: build, action: shell, resource: "FOO=1 git push --force origin feat/x", expect: ask }
+  - { agent: build, action: shell, resource: "git -c user.name=r notes --ref=ocreview add -m x HEAD", expect: ask }
+  - { agent: build, action: shell, resource: "gh pr create --repo other/x --fill", expect: ask }
+  - { agent: build, action: shell, resource: "GH_REPO=other/x gh pr create --fill", expect: ask }
+  - { agent: build, action: shell, resource: "gh pr create --body-file .env", expect: ask }
+  - { agent: build, action: shell, resource: "git commit -F config/prod.env", expect: ask }
+  - { agent: explore, action: shell, resource: "git commit -m x", expect: deny }
+  - { agent: general, action: shell, resource: "git commit -m x", expect: deny }
+  - { agent: plan, action: shell, resource: "git -C . commit -m x", expect: deny }
+  - { agent: explore, action: shell, resource: "git -C . commit -m x", expect: deny }
+  - { agent: general, action: shell, resource: "git -C . commit -m x", expect: deny }
+  - { agent: plan, action: shell, resource: "FOO=1 git commit -m x", expect: deny }
+  - { agent: explore, action: shell, resource: "FOO=1 git commit -m x", expect: deny }
+  - { agent: general, action: shell, resource: "FOO=1 git commit -m x", expect: deny }
+  - { agent: general, action: shell, resource: "git push -u origin feat/x", expect: deny }
+  - { agent: plan, action: shell, resource: "git -C ../other push origin feat/x", expect: deny }
+  - { agent: explore, action: shell, resource: "git -C ../other push origin feat/x", expect: deny }
+  - { agent: general, action: shell, resource: "git -C ../other push origin feat/x", expect: deny }
+  - { agent: plan, action: shell, resource: "FOO=1 git push origin feat/x", expect: deny }
+  - { agent: explore, action: shell, resource: "FOO=1 git push origin feat/x", expect: deny }
+  - { agent: general, action: shell, resource: "FOO=1 git push origin feat/x", expect: deny }
+  - { agent: plan, action: shell, resource: "gh pr create --fill", expect: deny }
+  - { agent: explore, action: shell, resource: "gh pr create --fill", expect: deny }
+  - { agent: general, action: shell, resource: "gh pr create --fill", expect: deny }
+  - { agent: plan, action: shell, resource: "GH_REPO=other/x gh pr create --fill", expect: deny }
+  - { agent: explore, action: shell, resource: "GH_REPO=other/x gh pr create --fill", expect: deny }
+  - { agent: general, action: shell, resource: "GH_REPO=other/x gh pr create --fill", expect: deny }
+  - { agent: plan, action: shell, resource: "git -c user.name=r notes --ref=ocreview add -m x HEAD", expect: deny }
+  - { agent: explore, action: shell, resource: "git -c user.name=r notes --ref=ocreview add -m x HEAD", expect: deny }
+  - { agent: general, action: shell, resource: "git -c user.name=r notes --ref=ocreview add -m x HEAD", expect: deny }
+  - { agent: plan, action: shell, resource: "FOO=1 git notes --ref=ocreview add -m x HEAD", expect: deny }
+  - { agent: explore, action: shell, resource: "FOO=1 git notes --ref=ocreview add -m x HEAD", expect: deny }
+  - { agent: general, action: shell, resource: "FOO=1 git notes --ref=ocreview add -m x HEAD", expect: deny }
+
+  # only the reviewer writes review notes; showing one prints the note,
+  # not the object it's attached to
+  - { agent: build, action: shell, resource: "git notes --ref=ocreview add -m x HEAD", expect: deny }
+  - { agent: plan, action: shell, resource: "git notes --ref=ocreview add -m x HEAD", expect: deny }
+  - { agent: explore, action: shell, resource: "git notes --ref=ocreview add -m x HEAD", expect: deny }
+  - { agent: general, action: shell, resource: "git notes --ref=ocreview add -m x HEAD", expect: deny }
+  - { agent: build, action: shell, resource: "git notes --ref=ocreview add -F config/prod.env HEAD", expect: deny }
+  - { agent: plan, action: shell, resource: "git notes --ref=ocreview add -F config/prod.env HEAD", expect: deny }
+  - { agent: explore, action: shell, resource: "git notes --ref=ocreview add -F config/prod.env HEAD", expect: deny }
+  - { agent: general, action: shell, resource: "git notes --ref=ocreview add -F config/prod.env HEAD", expect: deny }
+  - { agent: plan, action: shell, resource: "git notes --ref=ocreview show HEAD", expect: allow }
+  - { agent: explore, action: shell, resource: "git notes --ref=ocreview show HEAD", expect: allow }
+  - { agent: general, action: shell, resource: "git notes --ref=ocreview show HEAD", expect: allow }
+  - { agent: build, action: shell, resource: "git --no-pager notes --ref=ocreview show HEAD", expect: allow }
+  - { agent: plan, action: shell, resource: "git --no-pager notes --ref=ocreview show HEAD", expect: allow }
+  - { agent: explore, action: shell, resource: "git --no-pager notes --ref=ocreview show HEAD", expect: allow }
+  - { agent: general, action: shell, resource: "git --no-pager notes --ref=ocreview show HEAD", expect: allow }
+  - { agent: build, action: shell, resource: "git notes --ref=ocreview show HEAD:config/prod.env", expect: allow }
+  - { agent: plan, action: shell, resource: "git notes --ref=ocreview show HEAD:config/prod.env", expect: allow }
+  - { agent: explore, action: shell, resource: "git notes --ref=ocreview show HEAD:config/prod.env", expect: allow }
+  - { agent: general, action: shell, resource: "git notes --ref=ocreview show HEAD:config/prod.env", expect: allow }
+
+  # hard blocks in every spelling
+  - { agent: build, action: shell, resource: "git -c x=y commit --no-verify -m x", expect: deny }
+  - { agent: plan, action: shell, resource: "git -c x=y commit --no-verify -m x", expect: deny }
+  - { agent: build, action: shell, resource: "git -C . push --no-verify origin feat/x", expect: deny }
+  - { agent: plan, action: shell, resource: "git -C . push --no-verify origin feat/x", expect: deny }
+  - { agent: build, action: shell, resource: "FOO=1 sudo ls", expect: deny }
+  - { agent: plan, action: shell, resource: "FOO=1 sudo ls", expect: deny }
+
+  # outside the project: OpenCode's scratch directory, output, logs, and
+  # configuration, and Go module sources are allowed; other directories ask
+  - { agent: explore, action: external_directory, resource: "/tmp/opencode/ocx-x/*", expect: allow }
+  - { agent: general, action: external_directory, resource: "/tmp/opencode/ocx-x/*", expect: allow }
+  - { agent: build, action: external_directory, resource: "~/.local/share/opencode/tool-output/*", expect: allow }
+  - { agent: plan, action: external_directory, resource: "~/.local/share/opencode/tool-output/*", expect: allow }
+  - { agent: explore, action: external_directory, resource: "~/.local/share/opencode/tool-output/*", expect: allow }
+  - { agent: general, action: external_directory, resource: "~/.local/share/opencode/tool-output/*", expect: allow }
+  - { agent: build, action: external_directory, resource: "~/.local/share/opencode/shell/*", expect: allow }
+  - { agent: plan, action: external_directory, resource: "~/.local/share/opencode/shell/*", expect: allow }
+  - { agent: explore, action: external_directory, resource: "~/.local/share/opencode/shell/*", expect: allow }
+  - { agent: general, action: external_directory, resource: "~/.local/share/opencode/shell/*", expect: allow }
+  - { agent: build, action: external_directory, resource: "~/.local/share/opencode/log/*", expect: allow }
+  - { agent: plan, action: external_directory, resource: "~/.local/share/opencode/log/*", expect: allow }
+  - { agent: explore, action: external_directory, resource: "~/.local/share/opencode/log/*", expect: allow }
+  - { agent: general, action: external_directory, resource: "~/.local/share/opencode/log/*", expect: allow }
+  - { agent: build, action: external_directory, resource: "~/.config/opencode/*", expect: allow }
+  - { agent: plan, action: external_directory, resource: "~/.config/opencode/*", expect: allow }
+  - { agent: explore, action: external_directory, resource: "~/.config/opencode/*", expect: allow }
+  - { agent: general, action: external_directory, resource: "~/.config/opencode/*", expect: allow }
+  - { agent: build, action: external_directory, resource: "~/go/pkg/mod/*", expect: allow }
+  - { agent: plan, action: external_directory, resource: "~/go/pkg/mod/*", expect: allow }
+  - { agent: explore, action: external_directory, resource: "~/go/pkg/mod/*", expect: allow }
+  - { agent: general, action: external_directory, resource: "~/go/pkg/mod/*", expect: allow }
+  - { agent: plan, action: external_directory, resource: "/etc/*", expect: ask }
+  - { agent: explore, action: external_directory, resource: "/etc/*", expect: ask }
+  - { agent: general, action: external_directory, resource: "/etc/*", expect: ask }
+  - { agent: plan, action: external_directory, resource: "/tmp/other/*", expect: ask }
+  - { agent: explore, action: external_directory, resource: "/tmp/other/*", expect: ask }
+  - { agent: general, action: external_directory, resource: "/tmp/other/*", expect: ask }
+  - { agent: build, action: external_directory, resource: "~/work/other/*", expect: ask }
+  - { agent: plan, action: external_directory, resource: "~/work/other/*", expect: ask }
+  - { agent: explore, action: external_directory, resource: "~/work/other/*", expect: ask }
+  - { agent: general, action: external_directory, resource: "~/work/other/*", expect: ask }
+  - { agent: plan, action: external_directory, resource: "/mnt/c/*", expect: deny }
+  - { agent: explore, action: external_directory, resource: "/mnt/c/*", expect: deny }
+  - { agent: general, action: external_directory, resource: "/mnt/c/*", expect: deny }
+
+  # explore and general can't launch subagents; build and plan launch the six
+  - { agent: explore, action: subagent, resource: "reviewer", expect: deny }
+  - { agent: general, action: subagent, resource: "reviewer", expect: deny }
+  - { agent: explore, action: subagent, resource: "explore", expect: deny }
+  - { agent: general, action: subagent, resource: "explore", expect: deny }
+  - { agent: explore, action: subagent, resource: "test-writer", expect: deny }
+  - { agent: general, action: subagent, resource: "test-writer", expect: deny }
+  - { agent: plan, action: subagent, resource: "explore", expect: allow }
+  - { agent: plan, action: subagent, resource: "reviewer", expect: allow }
+  - { agent: plan, action: subagent, resource: "plan-critic", expect: allow }
+  - { agent: plan, action: subagent, resource: "debugger", expect: allow }
+  - { agent: plan, action: subagent, resource: "consultant", expect: allow }
+  - { agent: plan, action: subagent, resource: "test-writer", expect: allow }

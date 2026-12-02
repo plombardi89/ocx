@@ -245,7 +245,7 @@ func hasRule(rules []perm.Rule, want perm.Rule) bool {
 
 func checkBaseline(cfg *config.Config) Result {
 	required := []perm.Rule{
-		{Action: "shell", Resource: "*", Effect: perm.Ask},
+		{Action: "shell", Resource: "*", Effect: perm.Allow},
 		{Action: "shell", Resource: "git push *", Effect: perm.Deny},
 		{Action: "shell", Resource: "git commit *", Effect: perm.Deny},
 		{Action: "shell", Resource: "git notes *", Effect: perm.Deny},
@@ -261,12 +261,12 @@ func checkBaseline(cfg *config.Config) Result {
 		}
 	}
 	if len(cfg.Permissions) == 0 || cfg.Permissions[0] != required[0] {
-		problems = append(problems, `the first baseline rule must be {"action": "shell", "resource": "*", "effect": "ask"}`)
+		problems = append(problems, `the first baseline rule must be {"action": "shell", "resource": "*", "effect": "allow"}`)
 	}
 	return result("baseline permissions", problems)
 }
 
-// shellExtras returns the shell allows beyond the read-only baseline that a
+// shellExtras returns the shell allows beyond the read-only list that a
 // custom agent may hold: the reviewer's verdict note, and for agents with a
 // scratch root, managing and running code in scratch worktrees there.
 func shellExtras(agent string) map[string]bool {
@@ -291,11 +291,9 @@ func shellExtras(agent string) map[string]bool {
 }
 
 func checkShellAllowlists(cfg *config.Config) Result {
-	baseline := map[string]bool{}
-	for _, r := range cfg.Permissions {
-		if r.Action == "shell" && r.Effect == perm.Allow {
-			baseline[r.Resource] = true
-		}
+	readOnly := map[string]bool{}
+	for _, p := range config.ReadOnlyShell {
+		readOnly[p] = true
 	}
 	var problems []string
 	for _, id := range cfg.AgentIDs() {
@@ -304,10 +302,10 @@ func checkShellAllowlists(cfg *config.Config) Result {
 		}
 		extras := shellExtras(id)
 		for _, r := range cfg.Agents[id].Permissions {
-			if r.Action != "shell" || r.Effect != perm.Allow || baseline[r.Resource] || extras[r.Resource] {
+			if r.Action != "shell" || r.Effect != perm.Allow || readOnly[r.Resource] || extras[r.Resource] {
 				continue
 			}
-			problems = append(problems, fmt.Sprintf("agents.%s: shell allow %q is not in the read-only baseline", id, r.Resource))
+			problems = append(problems, fmt.Sprintf("agents.%s: shell allow %q is not in config.ReadOnlyShell", id, r.Resource))
 		}
 	}
 	probe := "git notes --ref=ocreview add -f -m forged HEAD"

@@ -17,141 +17,202 @@
 
   // ── Baseline permissions (every agent) ──────────────────────────────────
   // Evaluated in order; the last matching rule wins. Custom agents start
-  // their own list with a deny-all rule, so this baseline mainly shapes the
+  // their own list with a deny-all rule, so this baseline shapes only the
   // built-in agents (build, plan, explore, general).
+  //
+  // Shell commands run without asking, except the risky ones below. Order
+  // matters: the asks follow the allow-all, the secret asks follow every
+  // other allow so that no exception lifts them, and the denies of
+  // build-only work come last so that a secret ask can't weaken them.
+  //
+  // OpenCode matches a command's text as written. A wrapper such as
+  // timeout, xargs, env, or bash -c hides the command it runs, and so does
+  // a leading VAR=value, except for git and gh below. OpenCode checks only
+  // cd targets and the working directory against external_directory, not
+  // other paths in a command.
   "permissions": [
-    // Shell: ask by default. Allow read-only inspection and build/test/lint.
-    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "*", "effect": "allow" },
 
-    { "action": "shell", "resource": "git status *", "effect": "allow" },
-    { "action": "shell", "resource": "git diff *", "effect": "allow" },
-    { "action": "shell", "resource": "git log *", "effect": "allow" },
-    { "action": "shell", "resource": "git show *", "effect": "allow" },
-    { "action": "shell", "resource": "git rev-parse *", "effect": "allow" },
-    { "action": "shell", "resource": "git merge-base *", "effect": "allow" },
-    { "action": "shell", "resource": "git blame *", "effect": "allow" },
-    { "action": "shell", "resource": "git ls-files *", "effect": "allow" },
-    { "action": "shell", "resource": "git branch --show-current", "effect": "allow" },
-    { "action": "shell", "resource": "git branch --list *", "effect": "allow" },
-    { "action": "shell", "resource": "git describe *", "effect": "allow" },
-    { "action": "shell", "resource": "git remote -v", "effect": "allow" },
-    { "action": "shell", "resource": "git remote get-url *", "effect": "allow" },
-    { "action": "shell", "resource": "git fetch *", "effect": "allow" },
-    { "action": "shell", "resource": "git grep *", "effect": "allow" },
-    { "action": "shell", "resource": "git grep *-O*", "effect": "ask" },
-    { "action": "shell", "resource": "git grep *--open-files-in-pager*", "effect": "ask" },
-    { "action": "shell", "resource": "git branch", "effect": "allow" },
-    { "action": "shell", "resource": "git branch -a *", "effect": "allow" },
-    { "action": "shell", "resource": "git branch -r *", "effect": "allow" },
-    { "action": "shell", "resource": "git branch -v *", "effect": "allow" },
-    { "action": "shell", "resource": "git branch -vv *", "effect": "allow" },
-    { "action": "shell", "resource": "git worktree list *", "effect": "allow" },
-    { "action": "shell", "resource": "git stash list *", "effect": "allow" },
-    { "action": "shell", "resource": "git config --get *", "effect": "allow" },
-    { "action": "shell", "resource": "git config --list *", "effect": "allow" },
+    // Recursive deletes ask. `rm* -r*` finds the flag anywhere after rm
+    // without matching a hyphenated file name such as my-report.txt.
+    { "action": "shell", "resource": "rm* -r*", "effect": "ask" },
+    { "action": "shell", "resource": "rm* -R*", "effect": "ask" },
+    { "action": "shell", "resource": "rm* -?r*", "effect": "ask" },
+    { "action": "shell", "resource": "rm* -?R*", "effect": "ask" },
+    { "action": "shell", "resource": "rm* -??r*", "effect": "ask" },
+    { "action": "shell", "resource": "rm* --recursive*", "effect": "ask" },
+    { "action": "shell", "resource": "find *-delete*", "effect": "ask" },
+    // Except one path in OpenCode's scratch directory. A second path, the
+    // directory itself, a one-character name such as *, a way out with ..,
+    // or an expansion that could name anything still asks. A glob such as
+    // wt-* can't leave the directory, and the patterns can't tell one from
+    // a literal name anyway.
+    { "action": "shell", "resource": "rm -rf /tmp/opencode/*", "effect": "allow" },
+    { "action": "shell", "resource": "rm -fr /tmp/opencode/*", "effect": "allow" },
+    { "action": "shell", "resource": "rm -r /tmp/opencode/*", "effect": "allow" },
+    { "action": "shell", "resource": "rm -R /tmp/opencode/*", "effect": "allow" },
+    { "action": "shell", "resource": "rm -Rf /tmp/opencode/*", "effect": "allow" },
+    { "action": "shell", "resource": "rm -fR /tmp/opencode/*", "effect": "allow" },
+    { "action": "shell", "resource": "rm * /tmp/opencode/* ?*", "effect": "ask" },
+    { "action": "shell", "resource": "rm * /tmp/opencode/", "effect": "ask" },
+    { "action": "shell", "resource": "rm * /tmp/opencode/?", "effect": "ask" },
+    { "action": "shell", "resource": "rm *..*", "effect": "ask" },
+    { "action": "shell", "resource": "rm * /tmp/opencode/*$*", "effect": "ask" },
+    { "action": "shell", "resource": "rm * /tmp/opencode/*{*", "effect": "ask" },
+    { "action": "shell", "resource": "rm * /tmp/opencode/*[*", "effect": "ask" },
+    { "action": "shell", "resource": "rm * /tmp/opencode/*`*", "effect": "ask" },
 
-    { "action": "shell", "resource": "go build *", "effect": "allow" },
-    { "action": "shell", "resource": "go test *", "effect": "allow" },
-    { "action": "shell", "resource": "go vet *", "effect": "allow" },
-    { "action": "shell", "resource": "go list *", "effect": "allow" },
-    { "action": "shell", "resource": "go doc *", "effect": "allow" },
-    { "action": "shell", "resource": "go env *", "effect": "allow" },
-    // These change Go's settings for every project on the machine.
+    // gh acts freely on the project's repository. The rules can't tell
+    // which repository that is, so naming any repository asks, unless the
+    // command only reads (re-allowed below). Creating repositories and
+    // gists, and changing gh's login, extensions, or settings, or the
+    // repository's settings, also ask.
+    { "action": "shell", "resource": "gh * --repo*", "effect": "ask" },
+    { "action": "shell", "resource": "gh * -R *", "effect": "ask" },
+    { "action": "shell", "resource": "gh repo create *", "effect": "ask" },
+    { "action": "shell", "resource": "gh repo fork *", "effect": "ask" },
+    { "action": "shell", "resource": "gh gist create *", "effect": "ask" },
+    { "action": "shell", "resource": "gh auth *", "effect": "ask" },
+    { "action": "shell", "resource": "gh ext* install *", "effect": "ask" },
+    { "action": "shell", "resource": "gh ext* upgrade *", "effect": "ask" },
+    { "action": "shell", "resource": "gh ext* remove *", "effect": "ask" },
+    { "action": "shell", "resource": "gh config set *", "effect": "ask" },
+    { "action": "shell", "resource": "gh repo edit *", "effect": "ask" },
+    { "action": "shell", "resource": "gh repo rename *", "effect": "ask" },
+    { "action": "shell", "resource": "gh repo archive *", "effect": "ask" },
+    { "action": "shell", "resource": "gh repo unarchive *", "effect": "ask" },
+
+    // Reaching other machines.
+    { "action": "shell", "resource": "ssh *", "effect": "ask" },
+    { "action": "shell", "resource": "scp *", "effect": "ask" },
+    { "action": "shell", "resource": "sftp *", "effect": "ask" },
+    { "action": "shell", "resource": "rsync *:*", "effect": "ask" },
+    { "action": "shell", "resource": "docker push *", "effect": "ask" },
+    { "action": "shell", "resource": "podman push *", "effect": "ask" },
+
+    // Changing the machine: global installs, Go's settings for every
+    // project, services, scheduled jobs, and other processes.
+    { "action": "shell", "resource": "go install *", "effect": "ask" },
+    { "action": "shell", "resource": "npm * -g *", "effect": "ask" },
+    { "action": "shell", "resource": "npm * --global*", "effect": "ask" },
+    { "action": "shell", "resource": "pnpm * -g *", "effect": "ask" },
+    { "action": "shell", "resource": "pnpm * --global*", "effect": "ask" },
+    { "action": "shell", "resource": "yarn global *", "effect": "ask" },
+    { "action": "shell", "resource": "bun * -g *", "effect": "ask" },
+    { "action": "shell", "resource": "bun * --global*", "effect": "ask" },
+    { "action": "shell", "resource": "pip install *", "effect": "ask" },
+    { "action": "shell", "resource": "pip3 install *", "effect": "ask" },
+    { "action": "shell", "resource": "python -m pip install *", "effect": "ask" },
+    { "action": "shell", "resource": "python3 -m pip install *", "effect": "ask" },
+    { "action": "shell", "resource": "pipx install *", "effect": "ask" },
+    { "action": "shell", "resource": "uv tool install *", "effect": "ask" },
+    { "action": "shell", "resource": "cargo install *", "effect": "ask" },
+    { "action": "shell", "resource": "gem install *", "effect": "ask" },
+    { "action": "shell", "resource": "brew install *", "effect": "ask" },
+    { "action": "shell", "resource": "brew upgrade *", "effect": "ask" },
+    { "action": "shell", "resource": "brew reinstall *", "effect": "ask" },
+    { "action": "shell", "resource": "brew uninstall *", "effect": "ask" },
+    { "action": "shell", "resource": "brew tap *", "effect": "ask" },
+    { "action": "shell", "resource": "apt install *", "effect": "ask" },
+    { "action": "shell", "resource": "apt-get install *", "effect": "ask" },
+    { "action": "shell", "resource": "dnf install *", "effect": "ask" },
+    { "action": "shell", "resource": "yum install *", "effect": "ask" },
+    { "action": "shell", "resource": "snap install *", "effect": "ask" },
+    { "action": "shell", "resource": "flatpak install *", "effect": "ask" },
+    { "action": "shell", "resource": "mise use -g *", "effect": "ask" },
+    { "action": "shell", "resource": "mise use --global *", "effect": "ask" },
     { "action": "shell", "resource": "go env *-w*", "effect": "ask" },
     { "action": "shell", "resource": "go env *-u*", "effect": "ask" },
-    { "action": "shell", "resource": "go version *", "effect": "allow" },
-    { "action": "shell", "resource": "go mod graph *", "effect": "allow" },
-    { "action": "shell", "resource": "go mod why *", "effect": "allow" },
-    { "action": "shell", "resource": "go mod verify *", "effect": "allow" },
-    { "action": "shell", "resource": "gofmt -l *", "effect": "allow" },
-    { "action": "shell", "resource": "gofmt -d *", "effect": "allow" },
-    { "action": "shell", "resource": "golangci-lint run *", "effect": "allow" },
-    { "action": "shell", "resource": "staticcheck *", "effect": "allow" },
-    { "action": "shell", "resource": "govulncheck *", "effect": "allow" },
+    { "action": "shell", "resource": "go telemetry *", "effect": "ask" },
+    { "action": "shell", "resource": "systemctl *", "effect": "ask" },
+    { "action": "shell", "resource": "crontab *", "effect": "ask" },
+    { "action": "shell", "resource": "kill *", "effect": "ask" },
+    { "action": "shell", "resource": "pkill *", "effect": "ask" },
+    { "action": "shell", "resource": "killall *", "effect": "ask" },
+    { "action": "shell", "resource": "opencode service *", "effect": "ask" },
 
-    { "action": "shell", "resource": "pytest *", "effect": "allow" },
-    { "action": "shell", "resource": "python -m pytest *", "effect": "allow" },
-    { "action": "shell", "resource": "python3 -m pytest *", "effect": "allow" },
-    { "action": "shell", "resource": "python -m unittest *", "effect": "allow" },
-    { "action": "shell", "resource": "python3 -m unittest *", "effect": "allow" },
-    { "action": "shell", "resource": "uv run pytest *", "effect": "allow" },
-    { "action": "shell", "resource": "ruff check *", "effect": "allow" },
-    { "action": "shell", "resource": "ruff format --check *", "effect": "allow" },
-    { "action": "shell", "resource": "mypy *", "effect": "allow" },
+    // Printing the environment, which holds tokens, and running whatever
+    // arrives on standard input, as in curl ... | sh.
+    { "action": "shell", "resource": "printenv *", "effect": "ask" },
+    { "action": "shell", "resource": "env", "effect": "ask" },
+    { "action": "shell", "resource": "sh", "effect": "ask" },
+    { "action": "shell", "resource": "bash", "effect": "ask" },
+    { "action": "shell", "resource": "zsh", "effect": "ask" },
+    { "action": "shell", "resource": "sh -s *", "effect": "ask" },
+    { "action": "shell", "resource": "bash -s *", "effect": "ask" },
+    { "action": "shell", "resource": "zsh -s *", "effect": "ask" },
 
-    { "action": "shell", "resource": "shellcheck *", "effect": "allow" },
-    { "action": "shell", "resource": "bash -n *", "effect": "allow" },
-    { "action": "shell", "resource": "sh -n *", "effect": "allow" },
+    // The policies match git as written, so git config after a leading
+    // option, and any git after a leading VAR=value, ask instead.
+    { "action": "shell", "resource": "git -* config *", "effect": "ask" },
+    { "action": "shell", "resource": "*=* git *", "effect": "ask" },
 
-    { "action": "shell", "resource": "mvn test *", "effect": "allow" },
-    { "action": "shell", "resource": "mvn -q test *", "effect": "allow" },
-    { "action": "shell", "resource": "mvn verify *", "effect": "allow" },
-    { "action": "shell", "resource": "./mvnw test *", "effect": "allow" },
-    { "action": "shell", "resource": "./mvnw verify *", "effect": "allow" },
-    { "action": "shell", "resource": "gradle test *", "effect": "allow" },
-    { "action": "shell", "resource": "./gradlew test *", "effect": "allow" },
-    { "action": "shell", "resource": "./gradlew check *", "effect": "allow" },
-
-    { "action": "shell", "resource": "make test *", "effect": "allow" },
-    { "action": "shell", "resource": "make check *", "effect": "allow" },
-    { "action": "shell", "resource": "make check-offline *", "effect": "allow" },
-    { "action": "shell", "resource": "make lint *", "effect": "allow" },
-
-    { "action": "shell", "resource": "ls *", "effect": "allow" },
-    { "action": "shell", "resource": "pwd", "effect": "allow" },
-    { "action": "shell", "resource": "which *", "effect": "allow" },
-    { "action": "shell", "resource": "wc *", "effect": "allow" },
-
-    // Reading text, for output piped between commands; the file tools are
-    // better still, because they never ask. Only commands that can't write
-    // files are here. rg and git grep can run other programs, so those
-    // forms ask, and so do find's forms that delete, run commands, or write.
-    // The find patterns match the action anywhere, because find works on
-    // the current directory when it's given no path.
-    { "action": "shell", "resource": "cat *", "effect": "allow" },
-    { "action": "shell", "resource": "head *", "effect": "allow" },
-    { "action": "shell", "resource": "tail *", "effect": "allow" },
-    { "action": "shell", "resource": "grep *", "effect": "allow" },
-    { "action": "shell", "resource": "rg *", "effect": "allow" },
-    { "action": "shell", "resource": "rg *--pre*", "effect": "ask" },
-    { "action": "shell", "resource": "rg *--hostname-bin*", "effect": "ask" },
-    { "action": "shell", "resource": "cut *", "effect": "allow" },
-    { "action": "shell", "resource": "diff *", "effect": "allow" },
-    { "action": "shell", "resource": "stat *", "effect": "allow" },
-    { "action": "shell", "resource": "du *", "effect": "allow" },
-    { "action": "shell", "resource": "jq *", "effect": "allow" },
-    { "action": "shell", "resource": "find *", "effect": "allow" },
-    { "action": "shell", "resource": "find *-delete*", "effect": "ask" },
-    { "action": "shell", "resource": "find *-exec*", "effect": "ask" },
-    { "action": "shell", "resource": "find *-ok*", "effect": "ask" },
-    { "action": "shell", "resource": "find *-fprint*", "effect": "ask" },
-    { "action": "shell", "resource": "find *-fls*", "effect": "ask" },
-
-    // Reading pull requests, CI runs, releases, and issues.
-    { "action": "shell", "resource": "gh auth status *", "effect": "allow" },
-    { "action": "shell", "resource": "gh repo view *", "effect": "allow" },
-    { "action": "shell", "resource": "gh pr list *", "effect": "allow" },
+    // gh that only reads may name any repository.
     { "action": "shell", "resource": "gh pr view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr list *", "effect": "allow" },
     { "action": "shell", "resource": "gh pr diff *", "effect": "allow" },
     { "action": "shell", "resource": "gh pr checks *", "effect": "allow" },
     { "action": "shell", "resource": "gh pr status *", "effect": "allow" },
-    { "action": "shell", "resource": "gh run list *", "effect": "allow" },
-    { "action": "shell", "resource": "gh run view *", "effect": "allow" },
-    { "action": "shell", "resource": "gh release list *", "effect": "allow" },
-    { "action": "shell", "resource": "gh release view *", "effect": "allow" },
-    { "action": "shell", "resource": "gh issue list *", "effect": "allow" },
     { "action": "shell", "resource": "gh issue view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh issue list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh issue status *", "effect": "allow" },
+    { "action": "shell", "resource": "gh run view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh run list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh run watch *", "effect": "allow" },
+    { "action": "shell", "resource": "gh run download *", "effect": "allow" },
+    { "action": "shell", "resource": "gh release view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh release list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh release download *", "effect": "allow" },
+    { "action": "shell", "resource": "gh repo view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh search *", "effect": "allow" },
+    { "action": "shell", "resource": "gh workflow list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh workflow view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh auth status *", "effect": "allow" },
+    { "action": "shell", "resource": "gh extension list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh ext list *", "effect": "allow" },
+    // A leading VAR=value can name another repository or token.
+    { "action": "shell", "resource": "*=* gh *", "effect": "ask" },
 
-    // Writing to git history and the remote is build's job (see agents.build).
+    // Secrets: commands naming .env or .pem files or SSH keys. Nothing
+    // re-allows .env.example: that would undo every other ask in the same
+    // command, and the read tool opens it anyway.
+    { "action": "shell", "resource": "*.env", "effect": "ask" },
+    { "action": "shell", "resource": "*.env *", "effect": "ask" },
+    { "action": "shell", "resource": "*.env.*", "effect": "ask" },
+    { "action": "shell", "resource": "*.env>*", "effect": "ask" },
+    { "action": "shell", "resource": "*.env'*", "effect": "ask" },
+    { "action": "shell", "resource": "*.env\"*", "effect": "ask" },
+    { "action": "shell", "resource": "*.pem*", "effect": "ask" },
+    { "action": "shell", "resource": "*.ssh/*", "effect": "ask" },
+    { "action": "shell", "resource": "*/.ssh", "effect": "ask" },
+    { "action": "shell", "resource": "*/.ssh *", "effect": "ask" },
+    { "action": "shell", "resource": "*/.ssh>*", "effect": "ask" },
+    { "action": "shell", "resource": "*/.ssh\"*", "effect": "ask" },
+    { "action": "shell", "resource": "*/.ssh'*", "effect": "ask" },
+    { "action": "shell", "resource": "*\".ssh*", "effect": "ask" },
+    { "action": "shell", "resource": "*'.ssh*", "effect": "ask" },
+
+    // Committing, pushing, and opening pull requests are build's job (see
+    // agents.build), in every spelling.
     { "action": "shell", "resource": "git commit *", "effect": "deny" },
+    { "action": "shell", "resource": "git -* commit *", "effect": "deny" },
+    { "action": "shell", "resource": "*=* git *commit *", "effect": "deny" },
     { "action": "shell", "resource": "git push *", "effect": "deny" },
+    { "action": "shell", "resource": "git -* push *", "effect": "deny" },
+    { "action": "shell", "resource": "*=* git *push *", "effect": "deny" },
     { "action": "shell", "resource": "gh pr create *", "effect": "deny" },
+    { "action": "shell", "resource": "*=* gh pr create *", "effect": "deny" },
 
-    // Review verdicts are git notes only the reviewer may write.
+    // Review verdicts are git notes only the reviewer may write. Showing a
+    // note prints its text, not the object it's attached to.
     { "action": "shell", "resource": "git notes *", "effect": "deny" },
+    { "action": "shell", "resource": "git -* notes *", "effect": "deny" },
+    { "action": "shell", "resource": "*=* git *notes *", "effect": "deny" },
     { "action": "shell", "resource": "git notes --ref=ocreview show *", "effect": "allow" },
+    { "action": "shell", "resource": "git -* notes --ref=ocreview show *", "effect": "allow" },
+    { "action": "shell", "resource": "*=* git *notes --ref=ocreview show *", "effect": "allow" },
 
-    // Secrets and git internals.
+    // Secrets and git internals, for the file tools.
     { "action": "read", "resource": "*.env", "effect": "deny" },
     { "action": "read", "resource": "*.env.*", "effect": "deny" },
     { "action": "read", "resource": "*.env.example", "effect": "allow" },
@@ -160,10 +221,17 @@
     { "action": "edit", "resource": ".git/*", "effect": "deny" },
     { "action": "edit", "resource": "*/.git/*", "effect": "deny" },
 
-    // Outside the project: ask, except Go module sources and installed skills.
+    // Outside the project: ask, except OpenCode's scratch directory, its
+    // tool output, shell output, logs, and configuration, and Go module
+    // sources.
     { "action": "external_directory", "resource": "*", "effect": "ask" },
-    { "action": "external_directory", "resource": "~/go/pkg/mod/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "/tmp/opencode/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/.local/share/opencode/tool-output/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/.local/share/opencode/shell/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/.local/share/opencode/log/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/.config/opencode/*", "effect": "allow" },
     { "action": "external_directory", "resource": "~/.config/opencode/skills/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/go/pkg/mod/*", "effect": "allow" },
 
     // Only these subagents may be launched.
     { "action": "subagent", "resource": "*", "effect": "deny" },
@@ -179,6 +247,7 @@
   // Policies never prompt and override every permission and saved approval.
   "policies": [
     { "action": "tool.use", "resource": "shell:sudo *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*=* sudo *", "effect": "deny" },
 
     // Never push to main/master, force-push, skip a project's hooks, or
     // delete remote refs. The git provider's branch protection is what guards
@@ -194,14 +263,16 @@
     { "action": "tool.use", "resource": "shell:git push -f *", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git push * -f *", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git push *+*", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:git push *--no-verify*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git push *--mirror*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git push *--all*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git push *--delete*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git push -d *", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git push * -d *", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git push * :*", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:git commit *--no-verify*", "effect": "deny" },
+    // Skipping a project's hooks, in any git spelling, including git -C and
+    // git -c. A commit message that mentions the flag is blocked too; pass
+    // it with git commit -F.
+    { "action": "tool.use", "resource": "shell:git *--no-verify*", "effect": "deny" },
 
     // Git's configuration and internals are the user's: agents never change
     // git config and never edit files under .git/.
@@ -244,61 +315,58 @@
   ],
 
   "agents": {
-    // Built-in coding agent: keep its prompt, add the write operations it owns.
-    // Its working agreements require an approving review before each push,
-    // and the policies above block pushes to main/master.
+    // Built-in coding agent: keep its prompt, add the work it owns. Its
+    // working agreements require an approving review before each push, and
+    // the policies block pushes to main/master. Committing or pushing with
+    // a leading option or VAR=value asks: that's how test repositories are
+    // built, and the policies can't see those spellings.
     "build": {
       "permissions": [
-        { "action": "shell", "resource": "git add *", "effect": "allow" },
         { "action": "shell", "resource": "git commit *", "effect": "allow" },
-        { "action": "shell", "resource": "git switch *", "effect": "allow" },
-        { "action": "shell", "resource": "git checkout -b *", "effect": "allow" },
         { "action": "shell", "resource": "git push *", "effect": "allow" },
         { "action": "shell", "resource": "gh pr create *", "effect": "allow" },
-        { "action": "shell", "resource": "gh pr edit *", "effect": "allow" },
-        { "action": "shell", "resource": "gofmt -w *", "effect": "allow" },
-        { "action": "shell", "resource": "go fmt *", "effect": "allow" },
-        { "action": "shell", "resource": "ruff format *", "effect": "allow" },
+        { "action": "shell", "resource": "gh pr create *--repo*", "effect": "ask" },
+        { "action": "shell", "resource": "gh pr create * -R *", "effect": "ask" },
+        { "action": "shell", "resource": "git -* commit *", "effect": "ask" },
+        { "action": "shell", "resource": "git -* push *", "effect": "ask" },
+        { "action": "shell", "resource": "git -* notes *", "effect": "ask" },
+        { "action": "shell", "resource": "*=* git *", "effect": "ask" },
+        { "action": "shell", "resource": "*=* gh *", "effect": "ask" },
+        { "action": "shell", "resource": "git -* notes --ref=ocreview show *", "effect": "allow" },
 
-        // Everyday branch work. Discarding work for good (git reset --hard,
-        // git branch -D, rm) still asks.
-        { "action": "shell", "resource": "git merge *", "effect": "allow" },
-        { "action": "shell", "resource": "git cherry-pick *", "effect": "allow" },
-        { "action": "shell", "resource": "git stash *", "effect": "allow" },
-        { "action": "shell", "resource": "git rm *", "effect": "allow" },
-        { "action": "shell", "resource": "git mv *", "effect": "allow" },
-        { "action": "shell", "resource": "git restore *", "effect": "allow" },
-        { "action": "shell", "resource": "git branch -d *", "effect": "allow" },
-        { "action": "shell", "resource": "git worktree *", "effect": "allow" },
-
-        // The project's own targets, scratch programs, and moving files.
-        { "action": "shell", "resource": "make *", "effect": "allow" },
-        { "action": "shell", "resource": "mkdir *", "effect": "allow" },
-        { "action": "shell", "resource": "cp *", "effect": "allow" },
-        { "action": "shell", "resource": "mv *", "effect": "allow" },
-
-        // Go commands for working on the project. go install, go env -w and
-        // -u, and go telemetry change the machine's Go setup, so they still
-        // ask.
-        { "action": "shell", "resource": "go run *", "effect": "allow" },
-        { "action": "shell", "resource": "go mod *", "effect": "allow" },
-        { "action": "shell", "resource": "go get *", "effect": "allow" },
-        { "action": "shell", "resource": "go generate *", "effect": "allow" },
-        { "action": "shell", "resource": "go fix *", "effect": "allow" },
-        { "action": "shell", "resource": "go work *", "effect": "allow" },
-        { "action": "shell", "resource": "go tool *", "effect": "allow" },
-        { "action": "shell", "resource": "go clean *", "effect": "allow" },
-
-        // OpenCode's own scratch directory, for worktrees and temporary files.
-        { "action": "external_directory", "resource": "/tmp/opencode/*", "effect": "allow" }
+        // The secret asks again, so the allows above don't lift them, and
+        // then the note-write deny again, so the secret asks don't weaken it.
+        { "action": "shell", "resource": "*.env", "effect": "ask" },
+        { "action": "shell", "resource": "*.env *", "effect": "ask" },
+        { "action": "shell", "resource": "*.env.*", "effect": "ask" },
+        { "action": "shell", "resource": "*.env>*", "effect": "ask" },
+        { "action": "shell", "resource": "*.env'*", "effect": "ask" },
+        { "action": "shell", "resource": "*.env\"*", "effect": "ask" },
+        { "action": "shell", "resource": "*.pem*", "effect": "ask" },
+        { "action": "shell", "resource": "*.ssh/*", "effect": "ask" },
+        { "action": "shell", "resource": "*/.ssh", "effect": "ask" },
+        { "action": "shell", "resource": "*/.ssh *", "effect": "ask" },
+        { "action": "shell", "resource": "*/.ssh>*", "effect": "ask" },
+        { "action": "shell", "resource": "*/.ssh\"*", "effect": "ask" },
+        { "action": "shell", "resource": "*/.ssh'*", "effect": "ask" },
+        { "action": "shell", "resource": "*\".ssh*", "effect": "ask" },
+        { "action": "shell", "resource": "*'.ssh*", "effect": "ask" },
+        { "action": "shell", "resource": "git notes *", "effect": "deny" },
+        { "action": "shell", "resource": "git notes --ref=ocreview show *", "effect": "allow" }
       ]
     },
 
-    // Built-in read-only search subagent: same accuracy on code search, faster.
+    // Built-in read-only search subagent: same accuracy on code search,
+    // faster. OpenCode doesn't let explore or general launch subagents; the
+    // baseline's subagent allows would, so they're denied again here.
     "explore": {
-      "model": "github-copilot/claude-haiku-5.5"
+      "model": "github-copilot/claude-haiku-5.5",
+      "permissions": [{ "action": "subagent", "resource": "*", "effect": "deny" }]
     },
 
+    "general": {
+      "permissions": [{ "action": "subagent", "resource": "*", "effect": "deny" }]
+    },
     "plan-critic": {
       "description": "Independent, adversarial critic of implementation plans. Launch it after drafting or revising a plan in docs/plans, before implementing. Give it only the 'Plan review request' fields (repository, plan, round); it reads the plan and the code itself and returns APPROVE or REVISE.",
       "mode": "subagent",
