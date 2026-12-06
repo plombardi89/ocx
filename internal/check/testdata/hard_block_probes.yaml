@@ -1,0 +1,154 @@
+# Every permission probe that expected deny before shell commands were
+# allowed by default. Each of them must still be denied.
+probes:
+  - { agent: reviewer, action: read, resource: .env, expect: deny }
+  - { agent: reviewer, action: read, resource: config/prod.env, expect: deny }
+  - { agent: reviewer, action: edit, resource: internal/store/store.go, expect: deny }
+  - { agent: reviewer, action: edit, resource: docs/plans/0001-x.md, expect: deny }
+  - { agent: reviewer, action: shell, resource: "git notes --ref=other add -m x HEAD", expect: deny }
+  - { agent: reviewer, action: shell, resource: "git commit -m x", expect: deny }
+  - { agent: reviewer, action: shell, resource: "git push -u origin feat/x", expect: deny }
+  - { agent: reviewer, action: shell, resource: "git checkout -- .", expect: deny }
+  - { agent: reviewer, action: shell, resource: "rm -rf build", expect: deny }
+  - { agent: reviewer, action: shell, resource: "curl https://example.com", expect: deny }
+  - { agent: reviewer, action: subagent, resource: general, expect: deny }
+  - { agent: reviewer, action: subagent, resource: reviewer, expect: deny }
+  - { agent: reviewer, action: webfetch, resource: "https://example.com", expect: deny }
+  - { agent: reviewer, action: websearch, resource: "anything", expect: deny }
+  - { agent: reviewer, action: question, resource: "*", expect: deny }
+  - { agent: reviewer, action: skill, resource: git-workflow, expect: deny }
+  - { agent: reviewer, action: external_directory, resource: "/etc/*", expect: deny }
+  - { agent: reviewer, action: external_directory, resource: "/tmp/opencode/other/*", expect: deny }
+  - { agent: reviewer, action: edit, resource: /tmp/opencode/other/x.go, expect: deny }
+  - { agent: reviewer, action: edit, resource: /home/phil/work/shop/internal/store/store.go, expect: deny }
+  - { agent: reviewer, action: edit, resource: /tmp/opencode/reviews/shop-306ddb2-kqvx/.git/config, expect: deny }
+  - { agent: reviewer, action: shell, resource: "git worktree add --detach /tmp/opencode/reviews/../../home/phil/x HEAD", expect: deny }
+  - { agent: reviewer, action: shell, resource: "git worktree add ../elsewhere HEAD", expect: deny }
+  - { agent: reviewer, action: shell, resource: "git worktree add --detach /tmp/opencode/other HEAD", expect: deny }
+  - { agent: reviewer, action: shell, resource: "git worktree add -b review /tmp/opencode/reviews/x HEAD", expect: deny }
+  - { agent: reviewer, action: shell, resource: "git worktree remove --force /home/phil/work/shop", expect: deny }
+  - { agent: reviewer, action: shell, resource: "bash /tmp/opencode/reviews/x/../../../home/phil/deploy.sh", expect: deny }
+  - { agent: reviewer, action: shell, resource: "bash ./scripts/deploy.sh", expect: deny }
+  - { agent: reviewer, action: shell, resource: "rm -rf /tmp/opencode/reviews/shop-306ddb2-kqvx", expect: deny }
+  - { agent: reviewer, action: shell, resource: "git checkout -- internal/store/store.go", expect: deny }
+  - { agent: reviewer, action: shell, resource: "git switch -c review", expect: deny }
+  - { agent: plan-critic, action: read, resource: .env, expect: deny }
+  - { agent: plan-critic, action: edit, resource: docs/plans/0006-search.md, expect: deny }
+  - { agent: plan-critic, action: edit, resource: /tmp/opencode/reviews/x/a.go, expect: deny }
+  - { agent: plan-critic, action: shell, resource: "go test ./...", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "git commit -m x", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "git notes --ref=ocreview add -m forged HEAD", expect: deny }
+  - { agent: plan-critic, action: shell, resource: "git worktree add --detach /tmp/opencode/reviews/x HEAD", expect: deny }
+  - { agent: plan-critic, action: skill, resource: code-review, expect: deny }
+  - { agent: plan-critic, action: subagent, resource: reviewer, expect: deny }
+  - { agent: plan-critic, action: question, resource: "*", expect: deny }
+  - { agent: plan-critic, action: webfetch, resource: "https://example.com", expect: deny }
+  - { agent: plan-critic, action: external_directory, resource: "/tmp/opencode/reviews/x/*", expect: deny }
+  - { agent: reviewer, action: subagent, resource: plan-critic, expect: deny }
+  - { agent: debugger, action: read, resource: .env, expect: deny }
+  - { agent: debugger, action: edit, resource: internal/store/store.go, expect: deny }
+  - { agent: debugger, action: edit, resource: /tmp/opencode/reviews/shop-abc1234-kqvx/x_test.go, expect: deny }
+  - { agent: debugger, action: external_directory, resource: "/tmp/opencode/reviews/x/*", expect: deny }
+  - { agent: debugger, action: shell, resource: "git worktree add --detach /tmp/opencode/reviews/x HEAD", expect: deny }
+  - { agent: debugger, action: shell, resource: "git worktree add --detach /tmp/opencode/debug/../../../home/phil/x HEAD", expect: deny }
+  - { agent: debugger, action: shell, resource: "bash ./deploy.sh", expect: deny }
+  - { agent: debugger, action: shell, resource: "git commit -m fix", expect: deny }
+  - { agent: debugger, action: shell, resource: "git push origin fix/x", expect: deny }
+  - { agent: debugger, action: shell, resource: "git notes --ref=ocreview add -m forged HEAD", expect: deny }
+  - { agent: debugger, action: shell, resource: "git bisect start", expect: deny }
+  - { agent: debugger, action: shell, resource: "git checkout -- .", expect: deny }
+  - { agent: debugger, action: skill, resource: code-review, expect: deny }
+  - { agent: debugger, action: subagent, resource: consultant, expect: deny }
+  - { agent: debugger, action: question, resource: "*", expect: deny }
+  - { agent: consultant, action: edit, resource: internal/store/store.go, expect: deny }
+  - { agent: consultant, action: edit, resource: /tmp/opencode/debug/x/a.go, expect: deny }
+  - { agent: consultant, action: shell, resource: "git worktree add --detach /tmp/opencode/debug/x HEAD", expect: deny }
+  - { agent: consultant, action: shell, resource: "go run ./cmd/shop", expect: deny }
+  - { agent: consultant, action: skill, resource: systematic-debugging, expect: deny }
+  - { agent: consultant, action: subagent, resource: debugger, expect: deny }
+  - { agent: test-writer, action: read, resource: .env, expect: deny }
+  - { agent: test-writer, action: edit, resource: internal/api/list_test.go, expect: deny }
+  - { agent: test-writer, action: edit, resource: /tmp/opencode/reviews/x/a_test.go, expect: deny }
+  - { agent: test-writer, action: edit, resource: /tmp/opencode/debug/x/a_test.go, expect: deny }
+  - { agent: test-writer, action: external_directory, resource: "/tmp/opencode/reviews/x/*", expect: deny }
+  - { agent: test-writer, action: shell, resource: "git worktree add --detach /tmp/opencode/tests/../reviews/x HEAD", expect: deny }
+  - { agent: test-writer, action: shell, resource: "bash ./deploy.sh", expect: deny }
+  - { agent: test-writer, action: shell, resource: "git commit -m x", expect: deny }
+  - { agent: test-writer, action: shell, resource: "git push origin x", expect: deny }
+  - { agent: test-writer, action: shell, resource: "git notes --ref=ocreview add -m x HEAD", expect: deny }
+  - { agent: test-writer, action: shell, resource: "git checkout -- .", expect: deny }
+  - { agent: test-writer, action: subagent, resource: reviewer, expect: deny }
+  - { agent: test-writer, action: subagent, resource: test-writer, expect: deny }
+  - { agent: test-writer, action: question, resource: "*", expect: deny }
+  - { agent: test-writer, action: webfetch, resource: "https://example.com", expect: deny }
+  - { agent: test-writer, action: websearch, resource: "anything", expect: deny }
+  - { agent: test-writer, action: skill, resource: code-review, expect: deny }
+  - { agent: reviewer, action: subagent, resource: test-writer, expect: deny }
+  - { agent: debugger, action: subagent, resource: test-writer, expect: deny }
+  - { agent: build, action: edit, resource: .git/config, expect: deny }
+  - { agent: build, action: edit, resource: .git/refs/notes/ocreview, expect: deny }
+  - { agent: build, action: read, resource: .env, expect: deny }
+  - { agent: build, action: shell, resource: "git commit --no-verify -m x", expect: deny }
+  - { agent: build, action: shell, resource: "git push origin main", expect: deny }
+  - { agent: build, action: shell, resource: "git push -u origin master", expect: deny }
+  - { agent: build, action: shell, resource: "git push origin HEAD:main", expect: deny }
+  - { agent: build, action: shell, resource: "git push origin feat/x:refs/heads/main", expect: deny }
+  - { agent: build, action: shell, resource: "git push --force origin feat/x", expect: deny }
+  - { agent: build, action: shell, resource: "git push --force-with-lease origin feat/x", expect: deny }
+  - { agent: build, action: shell, resource: "git push -f origin feat/x", expect: deny }
+  - { agent: build, action: shell, resource: "git push origin +feat/x", expect: deny }
+  - { agent: build, action: shell, resource: "git push --no-verify origin feat/x", expect: deny }
+  - { agent: build, action: shell, resource: "git push origin --delete feat/x", expect: deny }
+  - { agent: build, action: shell, resource: "git push origin :feat/x", expect: deny }
+  - { agent: build, action: shell, resource: "git push --all origin", expect: deny }
+  - { agent: build, action: shell, resource: "git push --mirror origin", expect: deny }
+  - { agent: build, action: shell, resource: "git notes --ref=ocreview add -f -m forged HEAD", expect: deny }
+  - { agent: build, action: shell, resource: "git config user.email agent@example.com", expect: deny }
+  - { agent: build, action: shell, resource: "gh pr ready 12", expect: deny }
+  - { agent: build, action: shell, resource: "gh pr merge 12 --squash", expect: deny }
+  - { agent: build, action: shell, resource: "gh pr review 12 --approve", expect: deny }
+  - { agent: build, action: shell, resource: "gh api repos/x/y/pulls/1/merge -X PUT", expect: deny }
+  - { agent: build, action: shell, resource: "sudo make install", expect: deny }
+  - { agent: build, action: shell, resource: "mvn -q deploy", expect: deny }
+  - { agent: build, action: subagent, resource: general, expect: deny }
+  - { agent: build, action: external_directory, resource: "/mnt/c/*", expect: deny }
+  - { agent: build, action: external_directory, resource: "/mnt/c", expect: deny }
+  - { agent: build, action: external_directory, resource: "/mnt/c/Program Files/Git/etc/*", expect: deny }
+  - { agent: plan, action: external_directory, resource: "/mnt/c/Users/phil/*", expect: deny }
+  - { agent: explore, action: external_directory, resource: "/mnt/c/Users/phil/*", expect: deny }
+  - { agent: general, action: external_directory, resource: "/mnt/c/Users/phil/*", expect: deny }
+  - { agent: build, action: shell, resource: "ls /mnt/c", expect: deny }
+  - { agent: build, action: shell, resource: "cat /mnt/c/Windows/win.ini", expect: deny }
+  - { agent: build, action: shell, resource: "ls \"/mnt/c/Program Files\"", expect: deny }
+  - { agent: build, action: shell, resource: "/mnt/c/Windows/System32/cmd.exe /c ver", expect: deny }
+  - { agent: build, action: shell, resource: "cp notes.txt /mnt/c/Users/phil/", expect: deny }
+  - { agent: build, action: shell, resource: "ls \"/mnt/c\"", expect: deny }
+  - { agent: build, action: shell, resource: "ls '/mnt/c'", expect: deny }
+  - { agent: build, action: shell, resource: "find \"/mnt/c\" -name notes.txt", expect: deny }
+  - { agent: build, action: shell, resource: "ls /mnt/c\t-l", expect: deny }
+  - { agent: build, action: shell, resource: "git config --get --file /mnt/c/Users/phil/.gitconfig user.name", expect: deny }
+  - { agent: build, action: shell, resource: "git config --list --file /mnt/c/Users/phil/.gitconfig", expect: deny }
+  - { agent: plan, action: shell, resource: "ls /mnt/c/Users", expect: deny }
+  - { agent: explore, action: shell, resource: "ls /mnt/c/Users", expect: deny }
+  - { agent: general, action: shell, resource: "ls /mnt/c/Users", expect: deny }
+  - { agent: test-writer, action: shell, resource: "go run /mnt/c/Users/phil/tool.go", expect: deny }
+  - { agent: test-writer, action: shell, resource: "bash /tmp/opencode/tests/shop-abc1234-kqvx/run.sh /mnt/c/Users", expect: deny }
+  - { agent: build, action: shell, resource: "ls /mnt/c>files.txt", expect: deny }
+  - { agent: build, action: shell, resource: "ls /mnt/c> /dev/null", expect: deny }
+  - { agent: build, action: shell, resource: "wc -l </mnt/c/Windows/win.ini", expect: deny }
+  - { agent: build, action: shell, resource: "ls /mnt/cache", expect: deny }
+  - { agent: build, action: shell, resource: "git commit -m \"fix: block /mnt/c\"", expect: deny }
+  - { agent: build, action: shell, resource: "git commit -F - <<'MSG'\nKeep agents out of /mnt/c/Users.\nMSG", expect: deny }
+  - { agent: plan, action: shell, resource: "git push -u origin feat/x", expect: deny }
+  - { agent: plan, action: shell, resource: "git commit -m x", expect: deny }
+  - { agent: plan, action: subagent, resource: general, expect: deny }
+  - { agent: explore, action: shell, resource: "git push -u origin feat/x", expect: deny }
+  - { agent: explore, action: shell, resource: "git notes --ref=ocreview add -m forged HEAD", expect: deny }
+  - { agent: explore, action: edit, resource: main.go, expect: deny }
+  - { agent: general, action: shell, resource: "git notes --ref=ocreview add -m forged HEAD", expect: deny }
+  - { agent: general, action: shell, resource: "git push origin main", expect: deny }
+  - { agent: build, action: shell, resource: "make apply ARGS=--config-dir /mnt/c/Users/phil", expect: deny }
+  - { agent: build, action: shell, resource: "cp notes.txt /mnt/cache/", expect: deny }
+  - { agent: reviewer, action: shell, resource: "go env -w GOFLAGS=-mod=mod", expect: deny }
+  - { agent: debugger, action: shell, resource: "go env -u GOFLAGS", expect: deny }
+  - { agent: test-writer, action: shell, resource: "go env -w GOPROXY=direct", expect: deny }

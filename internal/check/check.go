@@ -69,6 +69,7 @@ func Run(root string, opts Options) []Result {
 		checkBaseline(cfg),
 		checkShellAllowlists(cfg),
 		checkWriteConfinement(cfg),
+		checkNeverAsk(cfg),
 		checkSkills(skills, skillErr),
 		checkCommands(cfg, commands, cmdErr),
 		checkReferences(root, cfg, skills),
@@ -245,7 +246,7 @@ func hasRule(rules []perm.Rule, want perm.Rule) bool {
 
 func checkBaseline(cfg *config.Config) Result {
 	required := []perm.Rule{
-		{Action: "shell", Resource: "*", Effect: perm.Ask},
+		{Action: "shell", Resource: "*", Effect: perm.Allow},
 		{Action: "shell", Resource: "git push *", Effect: perm.Deny},
 		{Action: "shell", Resource: "git commit *", Effect: perm.Deny},
 		{Action: "shell", Resource: "git notes *", Effect: perm.Deny},
@@ -261,12 +262,12 @@ func checkBaseline(cfg *config.Config) Result {
 		}
 	}
 	if len(cfg.Permissions) == 0 || cfg.Permissions[0] != required[0] {
-		problems = append(problems, `the first baseline rule must be {"action": "shell", "resource": "*", "effect": "ask"}`)
+		problems = append(problems, `the first baseline rule must be {"action": "shell", "resource": "*", "effect": "allow"}`)
 	}
 	return result("baseline permissions", problems)
 }
 
-// shellExtras returns the shell allows beyond the read-only baseline that a
+// shellExtras returns the shell allows beyond the read-only list that a
 // custom agent may hold: the reviewer's verdict note, and for agents with a
 // scratch root, managing and running code in scratch worktrees there.
 func shellExtras(agent string) map[string]bool {
@@ -291,11 +292,9 @@ func shellExtras(agent string) map[string]bool {
 }
 
 func checkShellAllowlists(cfg *config.Config) Result {
-	baseline := map[string]bool{}
-	for _, r := range cfg.Permissions {
-		if r.Action == "shell" && r.Effect == perm.Allow {
-			baseline[r.Resource] = true
-		}
+	readOnly := map[string]bool{}
+	for _, p := range config.ReadOnlyShell {
+		readOnly[p] = true
 	}
 	var problems []string
 	for _, id := range cfg.AgentIDs() {
@@ -304,10 +303,10 @@ func checkShellAllowlists(cfg *config.Config) Result {
 		}
 		extras := shellExtras(id)
 		for _, r := range cfg.Agents[id].Permissions {
-			if r.Action != "shell" || r.Effect != perm.Allow || baseline[r.Resource] || extras[r.Resource] {
+			if r.Action != "shell" || r.Effect != perm.Allow || readOnly[r.Resource] || extras[r.Resource] {
 				continue
 			}
-			problems = append(problems, fmt.Sprintf("agents.%s: shell allow %q is not in the read-only baseline", id, r.Resource))
+			problems = append(problems, fmt.Sprintf("agents.%s: shell allow %q is not in config.ReadOnlyShell", id, r.Resource))
 		}
 	}
 	probe := "git notes --ref=ocreview add -f -m forged HEAD"
@@ -326,14 +325,12 @@ func checkShellAllowlists(cfg *config.Config) Result {
 
 // checkWriteConfinement ensures custom agents write files, and reach
 // directories outside the project, only in their own scratch root (plus the
-// read-only external directories the baseline already allows). Agents
-// without a scratch root may not write at all.
+// shared read-only directories). Agents without a scratch root may not
+// write at all.
 func checkWriteConfinement(cfg *config.Config) Result {
 	external := map[string]bool{}
-	for _, r := range cfg.Permissions {
-		if r.Action == "external_directory" && r.Effect == perm.Allow {
-			external[r.Resource] = true
-		}
+	for _, d := range config.SharedDirs {
+		external[d] = true
 	}
 	var problems []string
 	for _, id := range cfg.AgentIDs() {
@@ -357,12 +354,29 @@ func checkWriteConfinement(cfg *config.Config) Result {
 				}
 			case "external_directory":
 				if (scratch == "" || r.Resource != scratch) && !external[r.Resource] {
-					problems = append(problems, fmt.Sprintf("agents.%s: external_directory allow %q is neither its scratch root nor in the baseline", id, r.Resource))
+					problems = append(problems, fmt.Sprintf("agents.%s: external_directory allow %q is neither its scratch root nor in config.SharedDirs", id, r.Resource))
 				}
 			}
 		}
 	}
 	return result("custom agent write confinement", problems)
+}
+
+// checkNeverAsk ensures custom agents never stop to ask the user: they run
+// unattended as subagents, so anything not allowed must be denied.
+func checkNeverAsk(cfg *config.Config) Result {
+	var problems []string
+	for _, id := range cfg.AgentIDs() {
+		if config.BuiltinAgents[id] {
+			continue
+		}
+		for _, r := range cfg.Agents[id].Permissions {
+			if r.Effect == perm.Ask {
+				problems = append(problems, fmt.Sprintf("agents.%s: %s %q asks; custom agents must allow or deny", id, r.Action, r.Resource))
+			}
+		}
+	}
+	return result("custom agents never ask", problems)
 }
 
 var skillID = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
@@ -740,7 +754,7 @@ func CompareResolved(name, root, cfgPath string, cfg *config.Config, agents map[
 			problems = append(problems, fmt.Sprintf("probe: unknown agent %q", p.Agent))
 			continue
 		}
-		got := perm.Decide(a.Permissions, cfg.Policies, p.Action, p.Resource)
+		got := perm.Decide(a.Permissions, cfg.Policies, p.Action, probeResource(p.Action, p.Resource))
 		if got != p.Expect {
 			problems = append(problems, fmt.Sprintf("%s %s %q: got %s, want %s", p.Agent, p.Action, p.Resource, got, p.Expect))
 		}
@@ -749,4 +763,25 @@ func CompareResolved(name, root, cfgPath string, cfg *config.Config, agents map[
 		return Result{Name: name, Status: Pass, Details: []string{fmt.Sprintf("%d probes", len(probes.Probes))}}
 	}
 	return result(name, problems)
+}
+
+// probeResource returns the resource OpenCode would check for a probe. Path
+// rules have a leading ~/ expanded to the home directory when OpenCode
+// loads them, so a path probe written with ~/ is expanded the same way.
+// Shell commands are matched as written.
+func probeResource(action, resource string) string {
+	switch action {
+	case "read", "edit", "external_directory":
+	default:
+		return resource
+	}
+	rest, ok := strings.CutPrefix(resource, "~/")
+	if !ok {
+		return resource
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return resource
+	}
+	return filepath.ToSlash(home) + "/" + rest
 }
